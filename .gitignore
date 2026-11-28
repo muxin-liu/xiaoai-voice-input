@@ -1,0 +1,16 @@
+# 运行时/依赖产物
+__pycache__/
+*.pyc
+.venv/
+
+# 32 位 embeddable Python 运行时（17.5MB，从 python.org 获取，不入库）
+tools/py32/
+tools/py32.zip
+tools/py32_decoded.wav
+
+# 第三方参考项目（8.6MB，非本项目代码，见 README 注意点 1）
+tools/sayall-src/
+
+# 会话/临时输出
+*.log
+*.bin.bak
