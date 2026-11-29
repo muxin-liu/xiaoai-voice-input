@@ -6,18 +6,26 @@
   - 播放前乘增益，修 CABLE 输出音量偏低的问题
   - 3 秒收不到音频帧则自动回到待机（设备 VAD 超时后会停推流）
 
-用法：python tools/m2_app.py
+用法：python tools/m2_app.py [--ime wetype|winh]   （需带 tkinter 的 Python，见 requirements.txt）
+M3：托盘 + 主窗口 —— 左键托盘/菜单"显示主界面"开窗，右键菜单仅两项（显示主界面/退出）；
+    三态图标 × 明暗两套，跟随系统深浅色。
 """
 import asyncio
 import collections
+import ctypes
+import json
 import pathlib
+import queue
 import struct
 import subprocess
 import sys
 import threading
 import time
+import winreg
 
 import numpy as np
+import pystray
+from PIL import Image, ImageDraw
 from winrt.windows.devices.bluetooth import BluetoothLEDevice
 from winrt.windows.devices.bluetooth.genericattributeprofile import (
     GattClientCharacteristicConfigurationDescriptorValue,
@@ -28,6 +36,7 @@ ADDR = 0xFC1499E5403C
 HERE = pathlib.Path(__file__).parent
 PY32 = HERE / "py32" / "python.exe"
 DECODE_SVC = HERE / "decode_service.py"
+CONFIG_PATH = HERE.parent / "config.json"
 
 OUT_DEVICE = 8
 OUT_CHANNELS = 2
@@ -242,8 +251,339 @@ class Player:
             self.buf.append(arr)
 
 
+# ===================== 配置（config.json） =====================
+DEFAULT_CONFIG = {
+    "ime": "wetype",            # wetype | winh
+    "gain": GAIN,
+    "mode": "toggle",           # toggle | hold
+}
+
+
+def load_config():
+    try:
+        cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        return {**DEFAULT_CONFIG, **cfg}
+    except Exception:
+        return dict(DEFAULT_CONFIG)
+
+
+def save_config(cfg):
+    try:
+        CONFIG_PATH.write_text(
+            json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+# ===================== 系统深浅色检测 =====================
+def system_dark():
+    """读 SystemUsesLightTheme（0=深色）。托盘图标跟随任务栏用这个。"""
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+        ) as k:
+            return winreg.QueryValueEx(k, "SystemUsesLightTheme")[0] == 0
+    except OSError:
+        return False
+
+
+def _watch_theme(on_change):
+    """隐藏窗口监听 WM_SETTINGCHANGE（系统深浅色切换广播），失败则降级轮询。"""
+    try:
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        kernel32 = ctypes.windll.kernel32
+        WM_SETTINGCHANGE = 0x001A
+        WNDPROC = ctypes.WINFUNCTYPE(
+            ctypes.c_ssize_t, wintypes.HWND, wintypes.UINT,
+            wintypes.WPARAM, wintypes.LPARAM)
+
+        class MSG(ctypes.Structure):   # wintypes 未必提供 MSG
+            _fields_ = [("hwnd", wintypes.HWND), ("message", wintypes.UINT),
+                        ("wParam", wintypes.WPARAM),
+                        ("lParam", wintypes.LPARAM),
+                        ("time", wintypes.DWORD), ("pt", wintypes.POINT)]
+
+        class WNDCLASS(ctypes.Structure):
+            _fields_ = [
+                ("style", ctypes.c_uint), ("lpfnWndProc", WNDPROC),
+                ("cbClsExtra", ctypes.c_int), ("cbWndExtra", ctypes.c_int),
+                ("hInstance", wintypes.HINSTANCE), ("hIcon", wintypes.HICON),
+                ("hCursor", wintypes.HCURSOR),
+                ("hbrBackground", wintypes.HBRUSH),
+                ("lpszMenuName", wintypes.LPCWSTR),
+                ("lpszClassName", wintypes.LPCWSTR),
+            ]
+
+        # 64 位下必须声明签名，否则句柄/返回值被截断成 32 位
+        user32.CreateWindowExW.argtypes = [
+            wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR,
+            wintypes.DWORD, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+            ctypes.c_int, wintypes.HWND, wintypes.HMENU,
+            wintypes.HINSTANCE, ctypes.c_void_p]
+        user32.CreateWindowExW.restype = wintypes.HWND
+        user32.DefWindowProcW.argtypes = [
+            wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        user32.DefWindowProcW.restype = ctypes.c_ssize_t
+        user32.GetMessageW.argtypes = [
+            ctypes.POINTER(MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
+        user32.GetMessageW.restype = ctypes.c_int
+        kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+        kernel32.GetModuleHandleW.restype = wintypes.HINSTANCE
+
+        def wndproc(hwnd, msg, wp, lp):
+            if msg == WM_SETTINGCHANGE:
+                try:
+                    on_change()
+                except Exception:
+                    pass
+            return user32.DefWindowProcW(hwnd, msg, wp, lp)
+
+        proc = WNDPROC(wndproc)  # noqa: F841 —— 必须持有引用，防止被 GC
+        wc = WNDCLASS()
+        wc.lpfnWndProc = proc
+        wc.hInstance = kernel32.GetModuleHandleW(None)
+        wc.lpszClassName = "M2ThemeWatcher"
+        user32.RegisterClassW(ctypes.byref(wc))
+        hwnd = user32.CreateWindowExW(
+            0, "M2ThemeWatcher", None, 0, 0, 0, 0, 0, None, None,
+            wc.hInstance, None)
+        if not hwnd:
+            raise OSError("CreateWindowExW 失败")
+        msg = MSG()
+        while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            user32.TranslateMessage(ctypes.byref(msg))
+            user32.DispatchMessageW(ctypes.byref(msg))
+    except Exception:
+        # 降级：2 秒轮询注册表（切换主题最多延迟 2s，可接受）
+        last = system_dark()
+        while True:
+            time.sleep(2.0)
+            cur = system_dark()
+            if cur != last:
+                last = cur
+                try:
+                    on_change()
+                except Exception:
+                    pass
+
+
+# ===================== 托盘图标（DESIGN.md §9.7） =====================
+def draw_icon(state, dark, pulse=1.0):
+    """64×64 画布 → 缩到 32×32 托盘标准尺寸。state: idle | recording | disconnected"""
+    fg = {
+        "recording": (255, 122, 26),                       # 橙 #FF7A1A
+        "disconnected": (139, 151, 168) if dark else (91, 120, 150),
+        "idle": (230, 237, 243) if dark else (18, 60, 99),
+    }[state]
+    a = 178 if state == "disconnected" else 255
+    if state == "recording":
+        a = int(a * pulse)  # 呼吸脉动走 alpha，比改 RGB 自然
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    rgba = (*fg, a)
+    d.rounded_rectangle([16, 6, 48, 58], radius=16, outline=rgba, width=5)
+    d.line([32, 8, 32, 32], fill=rgba, width=5)
+    d.ellipse([28, 16, 36, 24], fill=rgba)   # 滚轮 = currentColor
+    if state == "disconnected":
+        d.line([16, 56, 48, 10], fill=rgba, width=6)  # 斜杠 = 形状通道
+    return img.resize((32, 32), Image.Resampling.LANCZOS)
+
+
+class Tray:
+    """M3 托盘：三态图标 + 极简菜单（左键=显示主界面，右键=显示主界面/退出）。"""
+
+    STATE_TEXT = {
+        "connecting": "连接中…",
+        "idle": "待机（已连接）",
+        "recording": "录音中",
+        "disconnected": "断连",
+    }
+
+    def __init__(self, app, cfg):
+        self.app = app
+        self.cfg = cfg
+        self.state = "connecting"
+        self.dark = system_dark()
+        self._pulse_phase = 0.0
+        self._stop = threading.Event()
+        self.cmdq = queue.Queue()   # 托盘线程 → 主窗口线程的命令通道
+        self.icon = pystray.Icon(
+            "xiaoai_voice", draw_icon("idle", self.dark), "小爱语音输入",
+            menu=self._build_menu())
+
+    # ---------- 菜单（仅两项） ----------
+    def _build_menu(self):
+        M, Menu = pystray.MenuItem, pystray.Menu
+        tray = self
+
+        def show_window(icon, item):
+            tray.cmdq.put("show")
+
+        def quit_app(icon, item):
+            tray.request_stop()
+
+        return Menu(
+            # default=True → 左键点击托盘图标直接触发"显示主界面"
+            M("显示主界面", show_window, default=True),
+            M("退出", quit_app),
+        )
+
+    def request_stop(self):
+        """停止：置位退出事件 + 停托盘 + 通知主窗口销毁。可重复调用。"""
+        self._stop.set()
+        try:
+            self.icon.stop()
+        except Exception:
+            pass
+        self.cmdq.put("quit")
+
+    # ---------- 状态与图标 ----------
+    def set_state(self, state):
+        if state != self.state:
+            self.state = state
+            self._update_icon()
+
+    def _update_icon(self, pulse=1.0):
+        try:
+            self.icon.icon = draw_icon(
+                "recording" if self.state == "recording" else
+                "disconnected" if self.state == "disconnected" else "idle",
+                self.dark, pulse)
+        except Exception:
+            pass
+
+    def on_theme_change(self):
+        self.dark = system_dark()
+        self._update_icon()
+
+    # ---------- 线程 ----------
+    def _pulse_loop(self):
+        """录音中图标呼吸（0.7s 半周期）。"""
+        while not self._stop.wait(0.7):
+            if self.state == "recording":
+                self._pulse_phase = 1.0 - self._pulse_phase
+                self._update_icon(pulse=0.55 + 0.45 * self._pulse_phase)
+
+    def run(self):
+        threading.Thread(target=_watch_theme,
+                         args=(self.on_theme_change,), daemon=True).start()
+        threading.Thread(target=self._pulse_loop, daemon=True).start()
+        self.icon.run()  # 阻塞直到 icon.stop()
+
+
+class MainWindow:
+    """主窗口（极简）：状态指示 + 触发方式 + 退出。关闭窗口 = 隐藏到托盘。"""
+
+    BG = {True: ("#12161B", "#E6EDF3", "#8B97A8"),   # dark: bg, fg, muted
+          False: ("#FFFFFF", "#123C63", "#5B7896")}   # light
+    DOT = {"idle": "#8B97A8", "recording": "#FF7A1A",
+           "disconnected": "#8B97A8", "connecting": "#8B97A8"}
+
+    def __init__(self, tray, cfg):
+        import tkinter as tk
+        self.tk = tk
+        self.tray = tray
+        self.cfg = cfg
+        self._last_state = None
+        self._last_dark = None
+
+        self.root = tk.Tk()
+        self.root.title("小爱语音输入")
+        self.root.geometry("320x200")
+        self.root.resizable(False, False)
+        self.root.protocol("WM_DELETE_WINDOW", self.hide)  # 点 X = 隐藏到托盘
+
+        pad = {"padx": 16, "pady": 6}
+        self.hdr = tk.Label(self.root, text="小爱语音输入",
+                            font=("Segoe UI", 14, "bold"))
+        self.hdr.pack(anchor="w", **pad)
+
+        row = tk.Frame(self.root)
+        row.pack(anchor="w", padx=16, pady=(0, 4))
+        self.dot_c = tk.Canvas(row, width=12, height=12,
+                               highlightthickness=0, bd=0)
+        self.dot_c.pack(side="left", padx=(0, 8))
+        self.dot = self.dot_c.create_oval(2, 2, 10, 10, fill="#8B97A8",
+                                          outline="")
+        self.status = tk.Label(row, text="连接中…", font=("Segoe UI", 11))
+        self.status.pack(side="left")
+
+        self.mode_lbl = tk.Label(self.root, text="触发方式",
+                                 font=("Segoe UI", 10))
+        self.mode_lbl.pack(anchor="w", padx=16, pady=(10, 0))
+        self.mode = tk.StringVar(value=cfg.get("ime", "wetype"))
+        for val, txt in (("wetype", "微信输入法（Ctrl+Win）"),
+                         ("winh", "系统听写（Win+H）")):
+            tk.Radiobutton(self.root, text=txt, variable=self.mode, value=val,
+                           command=self._on_mode,
+                           font=("Segoe UI", 10)).pack(anchor="w", padx=20)
+
+        tk.Button(self.root, text="退出", width=10,
+                  command=self._on_quit).pack(side="right", padx=16, pady=12)
+
+        self._apply_theme()
+        self.root.after(200, self._poll)
+
+    # ---------- 交互 ----------
+    def _on_mode(self):
+        self.cfg["ime"] = self.mode.get()
+        save_config(self.cfg)
+        # 同步运行中的 IME_MODE（主循环读全局）
+        global IME_MODE
+        IME_MODE = self.cfg["ime"]
+
+    def _on_quit(self):
+        self.tray.request_stop()
+
+    def hide(self):
+        self.root.withdraw()   # 隐藏，托盘还在
+
+    def show(self):
+        self.root.deiconify()
+        self.root.lift()
+        self.root.focus_force()
+
+    # ---------- 主题与状态刷新 ----------
+    def _apply_theme(self, dark=None):
+        dark = self.tray.dark if dark is None else dark
+        bg, fg, muted = self.BG[dark]
+        self.root.configure(bg=bg)
+        for w in (self.hdr, self.status, self.mode_lbl):
+            w.configure(bg=bg, fg=fg)
+        self._muted = muted
+
+    def _poll(self):
+        try:
+            # 1) 托盘命令
+            while True:
+                cmd = self.tray.cmdq.get_nowait()
+                if cmd == "show":
+                    self.show()
+                elif cmd == "quit":
+                    self.root.destroy()
+                    return
+            # 2) 主题变化
+            if self.tray.dark != self._last_dark:
+                self._last_dark = self.tray.dark
+                self._apply_theme()
+            # 3) 状态变化
+            st = self.tray.state
+            if st != self._last_state:
+                self._last_state = st
+                self.status.configure(text=Tray.STATE_TEXT[st])
+                self.dot_c.itemconfigure(self.dot, fill=self.DOT[st])
+        except Exception:
+            pass
+        self.root.after(200, self._poll)
+
+    def run(self):
+        self.root.mainloop()
+
+
 class App:
-    def __init__(self):
+    def __init__(self, tray=None):
         self.decoder = None
         self.player = None
         self.state = "idle"
@@ -255,6 +595,11 @@ class App:
         self.total_frames = 0
         self.alt_held = False
         self.d0_retries = 0
+        self.tray = tray
+
+    def _tray(self, state):
+        if self.tray:
+            self.tray.set_state(state)
 
     def on_key(self, key_id, st):
         if st != 1:
@@ -290,6 +635,7 @@ class App:
                     # 保证微信输入法一进入录音就有声音，不会录到前面的空白
                     ime_down()
                     self.alt_held = True
+                    self._tray("recording")
                     print(f"▶ 开始录音（第 {attempt + 1} 次启动成功，已按住 Ctrl+Win）", flush=True)
                     return
                 if attempt < RETRY - 1:
@@ -298,6 +644,7 @@ class App:
                     await asyncio.sleep(0.3)
             print("  ✗ 多次尝试均无音频。建议：开关鼠标电源，或重启蓝牙服务", flush=True)
             self.state = "idle"
+            self._tray("idle")
             self.player.stop()
             self.last_stop = time.time()
         else:
@@ -310,6 +657,7 @@ class App:
             await self.send(build(0xD1))
             self.player.stop()
             self.last_stop = time.time()
+            self._tray("idle")
             print(f"■ 停止录音（本轮 {self.player.frames_in} 帧，"
                   f"峰值 {self.player.peak}）", flush=True)
 
@@ -375,12 +723,16 @@ async def run(app):
 
     await send(build(0x02, (0xFFFFFFFF).to_bytes(4, "big")))
     await asyncio.sleep(1.0)
+    app._tray("idle")
     print("✓ 就绪。按鼠标语音键开始 / 再按一次停止（Ctrl+C 退出）", flush=True)
     print("-" * 62, flush=True)
 
     try:
         while True:
             await asyncio.sleep(0.5)
+            if app.tray and app.tray._stop.is_set():
+                print("收到托盘退出指令，清理中…", flush=True)
+                break
             if app.state == "recording" and time.time() - app.last_frame > IDLE_TIMEOUT:
                 # 设备端 VAD 判定"说完"后会停止推流——这不是会话结束，
                 # 重发 0xD0 把流拉起来，录音状态与 Ctrl+Win 保持不变
@@ -409,23 +761,54 @@ async def run(app):
 
 def main():
     global IME_MODE
-    if "--ime" in sys.argv:
+    cfg = load_config()
+    if cfg.get("ime") in ("wetype", "winh"):
+        IME_MODE = cfg["ime"]
+    if "--ime" in sys.argv:  # 命令行参数优先，且写回配置
         i = sys.argv.index("--ime")
         if i + 1 < len(sys.argv) and sys.argv[i + 1] in ("wetype", "winh"):
             IME_MODE = sys.argv[i + 1]
+            cfg["ime"] = IME_MODE
+            save_config(cfg)
     if not PY32.exists():
         print(f"缺少 32 位 Python: {PY32}")
         return 1
     print(f"  触发方式: {IME_MODE} "
           f"({'Ctrl+Win 微信输入法' if IME_MODE == 'wetype' else 'Win+H 系统听写'})",
           flush=True)
-    app = App()
-    try:
-        asyncio.run(run(app))
-    except KeyboardInterrupt:
-        print("\n已退出")
-    except Exception as e:
-        print(f"✗ {type(e).__name__}: {e}")
+
+    tray = Tray(None, cfg)   # app 还没建；Tray 仅持引用，下面回填
+    app = App(tray)
+    tray.app = app
+
+    # 托盘线程（BLE 连接期间就能看到"连接中"状态）
+    threading.Thread(target=tray.run, daemon=True).start()
+
+    # BLE/音频管线 → 后台线程（主线程留给 tkinter）
+    pipeline_err = []
+
+    def _pipeline():
+        try:
+            asyncio.run(run(app))
+        except KeyboardInterrupt:
+            pass
+        except Exception as e:
+            pipeline_err.append(e)
+            tray.set_state("disconnected")
+            print(f"✗ {type(e).__name__}: {e}", flush=True)
+
+    pt = threading.Thread(target=_pipeline, daemon=True)
+    pt.start()
+
+    # 主窗口（主线程）
+    win = MainWindow(tray, cfg)
+    win.run()   # 阻塞到窗口销毁（退出按钮/菜单"退出"）
+
+    # 清理：等管线收尾（0.5s 轮询内会看到 _stop 并 break）
+    tray._stop.set()
+    pt.join(timeout=5)
+    if pipeline_err:
+        print("（管线错误，见上方日志）", flush=True)
         return 1
     return 0
 
