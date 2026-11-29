@@ -6,7 +6,7 @@
   - 播放前乘增益，修 CABLE 输出音量偏低的问题
   - 3 秒收不到音频帧则自动回到待机（设备 VAD 超时后会停推流）
 
-用法：python tools/m2_app.py [--ime wetype|winh]   （需带 tkinter 的 Python，见 requirements.txt）
+用法：python tools/m2_app.py   （需带 tkinter 的 Python，见 requirements.txt）
 M3：托盘 + 主窗口 —— 左键托盘/菜单"显示主界面"开窗，右键菜单仅两项（显示主界面/退出）；
     三态图标 × 明暗两套，跟随系统深浅色。
 """
@@ -33,12 +33,14 @@ from winrt.windows.devices.bluetooth.genericattributeprofile import (
 from winrt.windows.storage.streams import DataWriter
 
 ADDR = 0xFC1499E5403C
+APP_NAME = "小爱语音输入 (Trae)"   # 测试期后缀：与另一 Agent 的实例区分，正式版去掉
 HERE = pathlib.Path(__file__).parent
 PY32 = HERE / "py32" / "python.exe"
 DECODE_SVC = HERE / "decode_service.py"
 CONFIG_PATH = HERE.parent / "config.json"
 
-OUT_DEVICE = 8
+OUT_DEVICE = 8                      # 仅作回退：优先按名字解析（序号会随插拔变化）
+OUT_DEVICE_NAME = "CABLE In 16ch"   # 虚拟声卡的播放侧（我们写、WeType 从对侧读）
 OUT_CHANNELS = 2
 OUT_RATE = 16000
 SAMPLES = 320
@@ -56,7 +58,6 @@ D0_MAX_RETRIES = 3    # 连续续流失败上限，超了才放弃自动停止
 
 VOICE_KEYS = (0xCB, 0xCC)
 
-VK_RMENU = 0xA5
 VK_LCONTROL = 0xA2
 VK_LWIN = 0x5B
 KEYEVENTF_EXTENDEDKEY = 0x0001
@@ -96,17 +97,8 @@ def _send(vk, up=False, extended=False):
     _user32.SendInput(1, ct.byref(inp), ct.sizeof(_INPUT))
 
 
-IME_MODE = "wetype"   # wetype=Ctrl+Win（默认） / winh=Win+H（系统听写，对比识别率用）
-
-
 def ime_down():
     import time as _t
-    if IME_MODE == "winh":
-        # 系统语音输入（Win+H）：按住两键直到录音结束
-        _send(VK_LWIN, extended=True)
-        _t.sleep(0.10)
-        _send(0x48, extended=False)   # H
-        return
     # 微信输入法 WeType：按住 Ctrl+Win 唤起语音。
     # 关键：必须逐事件发送，两键间隔 >=80ms。
     # 单批零间隔发送会被 WeType 拒绝（真机不出字）。
@@ -117,11 +109,6 @@ def ime_down():
 
 def ime_up():
     import time as _t
-    if IME_MODE == "winh":
-        _send(0x48, up=True, extended=False)
-        _t.sleep(0.05)
-        _send(VK_LWIN, up=True, extended=True)
-        return
     _send(VK_LWIN, up=True, extended=True)
     _t.sleep(0.05)
     _send(VK_LCONTROL, up=True, extended=False)
@@ -174,6 +161,7 @@ class Player:
     def __init__(self, gain=GAIN):
         import sounddevice as sd
         self.sd = sd
+        self.out_device = self._resolve_device()
         self.gain = gain
         self.cur_gain = gain
         self.buf = collections.deque()
@@ -182,6 +170,19 @@ class Player:
         self.active = False
         self.frames_in = 0
         self.peak = 0
+        print(f"[audio] 推流 → {OUT_DEVICE_NAME} (#{self.out_device})，"
+              f"仅占用虚拟声卡播放侧，不改系统默认输出设备", flush=True)
+
+    def _resolve_device(self):
+        """按名字解析虚拟声卡：设备序号会随插拔/驱动变化，不能写死。"""
+        try:
+            for i, d in enumerate(self.sd.query_devices()):
+                if (OUT_DEVICE_NAME.lower() in d["name"].lower()
+                        and d["max_output_channels"] >= OUT_CHANNELS):
+                    return i
+        except Exception:
+            pass
+        return OUT_DEVICE
 
     def start(self):
         if self.active:
@@ -189,7 +190,7 @@ class Player:
         with self.lock:
             self.buf.clear()
         self.stream = self.sd.OutputStream(
-            device=OUT_DEVICE, channels=OUT_CHANNELS, samplerate=OUT_RATE,
+            device=self.out_device, channels=OUT_CHANNELS, samplerate=OUT_RATE,
             dtype="int16", blocksize=SAMPLES, callback=self._cb)
         self.stream.start()
         self.active = True
@@ -253,9 +254,8 @@ class Player:
 
 # ===================== 配置（config.json） =====================
 DEFAULT_CONFIG = {
-    "ime": "wetype",            # wetype | winh
+    "ime": "wetype",            # 目前仅微信；后续可扩展其他输入法
     "gain": GAIN,
-    "mode": "toggle",           # toggle | hold
 }
 
 
@@ -265,14 +265,6 @@ def load_config():
         return {**DEFAULT_CONFIG, **cfg}
     except Exception:
         return dict(DEFAULT_CONFIG)
-
-
-def save_config(cfg):
-    try:
-        CONFIG_PATH.write_text(
-            json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
-    except Exception:
-        pass
 
 
 # ===================== 系统深浅色检测 =====================
@@ -410,7 +402,7 @@ class Tray:
         self._stop = threading.Event()
         self.cmdq = queue.Queue()   # 托盘线程 → 主窗口线程的命令通道
         self.icon = pystray.Icon(
-            "xiaoai_voice", draw_icon("idle", self.dark), "小爱语音输入",
+            "xiaoai_voice_trae", draw_icon("idle", self.dark), APP_NAME,
             menu=self._build_menu())
 
     # ---------- 菜单（仅两项） ----------
@@ -490,13 +482,13 @@ class MainWindow:
         self._last_dark = None
 
         self.root = tk.Tk()
-        self.root.title("小爱语音输入")
+        self.root.title(APP_NAME)
         self.root.geometry("320x200")
         self.root.resizable(False, False)
         self.root.protocol("WM_DELETE_WINDOW", self.hide)  # 点 X = 隐藏到托盘
 
         pad = {"padx": 16, "pady": 6}
-        self.hdr = tk.Label(self.root, text="小爱语音输入",
+        self.hdr = tk.Label(self.root, text=APP_NAME,
                             font=("Segoe UI", 14, "bold"))
         self.hdr.pack(anchor="w", **pad)
 
@@ -513,12 +505,10 @@ class MainWindow:
         self.mode_lbl = tk.Label(self.root, text="触发方式",
                                  font=("Segoe UI", 10))
         self.mode_lbl.pack(anchor="w", padx=16, pady=(10, 0))
-        self.mode = tk.StringVar(value=cfg.get("ime", "wetype"))
-        for val, txt in (("wetype", "微信输入法（Ctrl+Win）"),
-                         ("winh", "系统听写（Win+H）")):
-            tk.Radiobutton(self.root, text=txt, variable=self.mode, value=val,
-                           command=self._on_mode,
-                           font=("Segoe UI", 10)).pack(anchor="w", padx=20)
+        # 目前仅微信输入法；其他输入法后续按同一触发接口扩展
+        self.mode_val = tk.Label(self.root, text="微信输入法（Ctrl+Win）",
+                                 font=("Segoe UI", 10))
+        self.mode_val.pack(anchor="w", padx=28)
 
         tk.Button(self.root, text="退出", width=10,
                   command=self._on_quit).pack(side="right", padx=16, pady=12)
@@ -527,13 +517,6 @@ class MainWindow:
         self.root.after(200, self._poll)
 
     # ---------- 交互 ----------
-    def _on_mode(self):
-        self.cfg["ime"] = self.mode.get()
-        save_config(self.cfg)
-        # 同步运行中的 IME_MODE（主循环读全局）
-        global IME_MODE
-        IME_MODE = self.cfg["ime"]
-
     def _on_quit(self):
         self.tray.request_stop()
 
@@ -550,7 +533,7 @@ class MainWindow:
         dark = self.tray.dark if dark is None else dark
         bg, fg, muted = self.BG[dark]
         self.root.configure(bg=bg)
-        for w in (self.hdr, self.status, self.mode_lbl):
+        for w in (self.hdr, self.status, self.mode_lbl, self.mode_val):
             w.configure(bg=bg, fg=fg)
         self._muted = muted
 
@@ -620,7 +603,7 @@ class App:
         if self.state == "idle":
             # 冷却：0xD1 后设备要处理识别结果，太快再启动会被忽略
             gap = time.time() - self.last_stop
-            if gap < COOLDOWN:
+            if COOLDOWN - gap > 0.05:   # 留 50ms 容差，避免边界上误吞按键
                 print(f"  · 冷却中（还剩 {COOLDOWN - gap:.1f}s），忽略这次按键", flush=True)
                 return
             self.state = "recording"
@@ -672,22 +655,47 @@ class App:
             self.player.push(pcm)
 
 
+async def _connect_gatt():
+    """连接并取到 AF05/AF06。设备休眠/刚被占用是常见瞬态，失败则关句柄重试。"""
+    last_err = "未知"
+    for attempt in range(6):
+        dev = None
+        try:
+            dev = await BluetoothLEDevice.from_bluetooth_address_async(ADDR)
+            if dev is not None:
+                res = await dev.get_gatt_services_async()
+                af = next((s for s in res.services
+                           if str(s.uuid).lower().startswith("0000af00")), None)
+                if af is None:
+                    last_err = "未找到 AF00（设备休眠或官方软件占用）"
+                else:
+                    ch = {str(c.uuid).lower()[4:8]: c
+                          for c in (await af.get_characteristics_async()).characteristics}
+                    wr, nt = ch.get("af05"), ch.get("af06")
+                    if wr and nt:
+                        return dev, wr, nt
+                    last_err = "AF05/AF06 缺失（设备休眠或正被官方软件占用）"
+            else:
+                last_err = "取不到设备"
+        except Exception as e:
+            last_err = f"{type(e).__name__}: {e}"
+        if dev is not None:
+            try:
+                dev.close()
+            except Exception:
+                pass
+        if attempt < 5:
+            print(f"  · 连接未就绪（{last_err}），2s 后重试 {attempt + 1}/5"
+                  f" —— 请动一下鼠标", flush=True)
+            await asyncio.sleep(2.0)
+    raise RuntimeError(f"连接失败：{last_err}")
+
+
 async def run(app):
     print("请先动一下鼠标唤醒设备…", flush=True)
     await asyncio.sleep(1.5)
 
-    dev = await BluetoothLEDevice.from_bluetooth_address_async(ADDR)
-    if dev is None:
-        raise RuntimeError("取不到设备")
-    res = await dev.get_gatt_services_async()
-    af = next((s for s in res.services if str(s.uuid).lower().startswith("0000af00")), None)
-    if af is None:
-        raise RuntimeError("未找到 AF00：官方软件占用或设备休眠")
-    ch = {str(c.uuid).lower()[4:8]: c
-          for c in (await af.get_characteristics_async()).characteristics}
-    wr, nt = ch.get("af05"), ch.get("af06")
-    if not (wr and nt):
-        raise RuntimeError("AF05/AF06 缺失")
+    dev, wr, nt = await _connect_gatt()
 
     async def send(frame):
         w = DataWriter()
@@ -760,22 +768,12 @@ async def run(app):
 
 
 def main():
-    global IME_MODE
     cfg = load_config()
-    if cfg.get("ime") in ("wetype", "winh"):
-        IME_MODE = cfg["ime"]
-    if "--ime" in sys.argv:  # 命令行参数优先，且写回配置
-        i = sys.argv.index("--ime")
-        if i + 1 < len(sys.argv) and sys.argv[i + 1] in ("wetype", "winh"):
-            IME_MODE = sys.argv[i + 1]
-            cfg["ime"] = IME_MODE
-            save_config(cfg)
     if not PY32.exists():
         print(f"缺少 32 位 Python: {PY32}")
         return 1
-    print(f"  触发方式: {IME_MODE} "
-          f"({'Ctrl+Win 微信输入法' if IME_MODE == 'wetype' else 'Win+H 系统听写'})",
-          flush=True)
+    print(f"  {APP_NAME} 启动", flush=True)
+    print("  触发方式: Ctrl+Win 微信输入法", flush=True)
 
     tray = Tray(None, cfg)   # app 还没建；Tray 仅持引用，下面回填
     app = App(tray)

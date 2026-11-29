@@ -1,4 +1,4 @@
-# M2 运行依赖（Python 3.13 x64，即 C:\Users\刘康\.workbuddy\binaries\python\versions\3.13.12\python.exe）
+# M2 运行依赖（必须用带 tkinter 的 Python 3.13 x64：D:\DEV\python\python.exe）
 # 2026-11-28 环境被清后重装验证通过；winrt 必须用 3.2.1 系列（4.x 缺 GATT 子模块）
 # 安装：python -m pip install -r requirements.txt
 numpy==2.5.5
@@ -11,3 +11,5 @@ winrt-Windows.Foundation.Collections==3.2.1
 winrt-Windows.Storage.Streams==3.2.1
 pystray>=0.19
 pillow>=10.0
+# M4 界面（WebView2 后端，系统需已装 WebView2 运行时；Win11 自带）
+pywebview>=6.0
