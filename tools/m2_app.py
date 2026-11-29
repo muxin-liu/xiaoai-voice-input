@@ -565,6 +565,39 @@ class MainWindow:
         self.root.mainloop()
 
 
+class MuteGuard:
+    """录音期间解除通信闪避静音（微信输入法录音触发 Windows 闪避，
+    会把其他应用会话静音，导致音乐/提示音中断——2026-11-29 真机实测：
+    python/TMPThumbHD 会话被置 mute，解除后音乐不断）。"""
+
+    INTERVAL = 0.2
+
+    def __init__(self, app):
+        self.app = app
+        self._stop = threading.Event()
+
+    def run(self):
+        # 后台线程必须自初始化 COM，否则 GetAllSessions 抛 0x800401F0
+        # （CoE_NotInitialized），且会被下面的 except 吞掉变成静默空转
+        ctypes.windll.ole32.CoInitialize(None)
+        from pycaw.pycaw import AudioUtilities
+        while not self._stop.wait(self.INTERVAL):
+            if self.app.state != "recording":
+                continue
+            try:
+                for s in AudioUtilities.GetAllSessions():
+                    if not s.Process:
+                        continue
+                    try:
+                        sav = s.SimpleAudioVolume
+                        if sav.GetMute():
+                            sav.SetMute(0, None)   # EventContext 可空
+                    except Exception:
+                        continue
+            except Exception:
+                pass
+
+
 class App:
     def __init__(self, tray=None):
         self.decoder = None
@@ -579,6 +612,7 @@ class App:
         self.alt_held = False
         self.d0_retries = 0
         self.tray = tray
+        self.mute_guard = MuteGuard(self)
 
     def _tray(self, state):
         if self.tray:
@@ -781,6 +815,8 @@ def main():
 
     # 托盘线程（BLE 连接期间就能看到"连接中"状态）
     threading.Thread(target=tray.run, daemon=True).start()
+    # 录音期间解除通信闪避静音
+    threading.Thread(target=app.mute_guard.run, daemon=True).start()
 
     # BLE/音频管线 → 后台线程（主线程留给 tkinter）
     pipeline_err = []

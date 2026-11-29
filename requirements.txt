@@ -13,3 +13,5 @@ pystray>=0.19
 pillow>=10.0
 # M4 界面（WebView2 后端，系统需已装 WebView2 运行时；Win11 自带）
 pywebview>=6.0
+# M4 守护：录音期间解除通信闪避静音（依赖 comtypes，随装）
+pycaw>=20260927
