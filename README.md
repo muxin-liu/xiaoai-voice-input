@@ -17,13 +17,19 @@
 5. **`.workbuddy/memory/2026-11-23.md`、`2026-11-24.md`** — 按日工作日志（硬件实测数据、协议结论、
    双进程架构决策、PortAudio/WinRT 死锁等关键坑）。
 
-## 当前状态速览（截至 2026-11-27）
+## 当前状态速览（截至 2026-11-30）
 
 - ✅ **M1 已打通**：鼠标麦克风 → BLE 采集(64位) → 32位解码(asc_lib.dll) → VB-Cable → 系统麦克风 →
   语音识别全链路无官方软件运行。验证：识别结果 "喂，123321。"
-- ✅ **注入问题已裁决（11-27 实测）**：修复了全项目 SendInput 结构体 bug（INPUT pad 24→32，见 ISSUE-001）后
-  E2E 对照实验——**微信输入法注入 ✅ 通过**（主路线）；**豆包注入 ❌ 确认过滤**（免驱动不可行，需 WinUHid）。
-- ⏳ **M2 待做**：`m2_app.py`（已修 bug，toggle + 微信注入）待端到端实测：按键→采集→WeType 识别上屏。
+- ✅ **M2 已完成（多轮真机验收）**：按键 toggle → WeType 识别上屏；AGC+噪声门+Cable 增益补偿、
+  600ms 防抖、VAD 续流(0xD0)、冷却期均已实测通过。**微信输入法注入 ✅；豆包注入 ❌ 确认过滤**（需 WinUHid）。
+- ✅ **M3 已完成**：pystray 三态托盘 + tkinter 主窗，明暗随系统；MuteGuard 录音期间解除通信闪避
+  （注册表 `UserDuckingPreference=3` 已写入）。
+- 🔄 **M4 进行中（四向手势）**：`tools/gesture.py` 引擎已完成——`0xC9` 翻译键开 1.5s 手势窗、
+  WH_MOUSE_LL 累积位移+吞没光标、40px 主轴判定、SendInput 注入；已修 DPI 错位/x64 钩子截断/
+  回溯种子/重复上报防抖/tap 三重防护。标定 19/20 正确，动作表已持久化到 `config.json` 并接入
+  `m2_app.py`。**待真机验收（按住翻译键四向移动只出快捷键、单纯按住出 Enter）**。
+- ⏳ 待做：m4-webview（pywebview 三页）、m4-stability、M4.5 体检/向导/浮层、M5 关于页与打包。
 
 ## 关键事实速查
 
@@ -37,8 +43,8 @@
 
 1. **`tools/sayall-src/` 是第三方开源项目**（SayAll/remote-mic-app-windows，作为参考实现拉下来的），
    **不是本项目的代码**，不要花时间分析它；本项目只借鉴了它的 frida 改 HID 报告思路（仅对标准 HID 设备有效）。
-2. **运行环境**：用户终端的 `python` 是 3.14（无 winrt）。跑 BLE 相关脚本用
-   `C:\Users\刘康\.workbuddy\binaries\python\versions\3.13.12\python.exe`；解码脚本用 `tools/py32/` 的 32 位 embeddable Python。
+2. **运行环境**：用户终端的 `python` 是 3.14（无 winrt）。跑主程序/BLE 脚本用
+   `D:\DEV\python\python.exe`（3.13.12，winrt/pycaw/tkinter 齐全）；解码脚本用 `tools/py32/` 的 32 位 embeddable Python。
 3. **高危操作**：重启 `bthserv` 会断开所有 BLE 设备（用户的 SayAll 遥控器会失效）；官方软件运行过之后
    AF00 会 `AccessDenied`。动蓝牙服务前先确认影响面。
 
@@ -53,8 +59,9 @@
 ## tools/ 目录怎么用
 
 不逐个看。按 `NEXT_STEPS.md` 的工具清单按需查，常用的：
-- `tools/m1_pipeline.py` — M1 主流水线（当前核心成果）
+- `tools/m2_app.py` — **主程序**（语音通道 + 托盘 + 主窗 + 手势）
+- `tools/gesture.py` — 四向手势引擎（测试：`test_gesture.py`，标定：`gesture_calibrate.py`）
+- `tools/decode_service.py` — 32 位解码子进程
 - `tools/diag_gatt.py` / `gatt_winrt.py` — GATT 服务枚举诊断
-- `tools/key_mma.py` / `key_auto.py` — 按键事件监听
-- `tools/mouse_toggle.py` — M2 原型（已写未实测）
+- `tools/m1_pipeline.py` — M1 主流水线（历史核心成果）
 - `tools/capture/` — 抓包数据

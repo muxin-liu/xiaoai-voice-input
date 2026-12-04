@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小爱语音输入 · 设计语言 A · 键帽</title>
+<style>
+/* =========================================================
+   设计语言 A：键帽（keycap）
+   浅色/深色共用同一套细节色；默认跟随系统主题。
+   ========================================================= */
+
+:root {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --panel: #F4F9FF;
+  --fg: #123C63;
+  --muted: #5B7896;
+  --line: rgba(18, 60, 99, .14);
+  --line-strong: rgba(18, 60, 99, .24);
+  --hover: rgba(46, 124, 246, .08);
+  --blue: #2E7CF6;
+  --orange: #FF7A1A;
+  --green: #16A34A;
+  --red: #D64545;
+  --key-top: #FFFFFF;
+  --key-bottom: #E9F1FA;
+  --key-edge: rgba(18, 60, 99, .20);
+  --track: #E8F0F9;
+  --shadow: 0 1px 2px rgba(18, 60, 99, .08);
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+/* 深色：显式切换优先 */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161B;
+  --panel: #1B2129;
+  --fg: #E6EDF3;
+  --muted: #8B97A8;
+  --line: rgba(230, 237, 243, .16);
+  --line-strong: rgba(230, 237, 243, .28);
+  --hover: rgba(46, 124, 246, .16);
+  --key-top: #2A323C;
+  --key-bottom: #171C22;
+  --key-edge: rgba(230, 237, 243, .22);
+  --track: #232B34;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+
+/* 未显式选择时跟随系统 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #12161B;
+    --panel: #1B2129;
+    --fg: #E6EDF3;
+    --muted: #8B97A8;
+    --line: rgba(230, 237, 243, .16);
+    --line-strong: rgba(230, 237, 243, .28);
+    --hover: rgba(46, 124, 246, .16);
+    --key-top: #2A323C;
+    --key-bottom: #171C22;
+    --key-edge: rgba(230, 237, 243, .22);
+    --track: #232B34;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .45);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 14px/20px "Segoe UI", "微软雅黑", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button, input, textarea { font-family: inherit; }
+button { color: inherit; }
+h1, h2, p { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+
+/* ================= 顶栏 ================= */
+.app { height: 100vh; display: flex; flex-direction: column; }
+.topbar {
+  height: 56px; flex: none;
+  display: flex; align-items: center; gap: 22px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); flex: none; }
+.brand-sub { font-size: 11px; font-weight: 400; color: var(--muted); padding-left: 2px; }
+
+/* 导航：小键帽 */
+.tabs { display: flex; align-items: center; gap: 6px; margin-left: 10px; }
+.tab {
+  border: 1px solid transparent; background: transparent;
+  height: 30px; padding: 0 14px; border-radius: 7px;
+  font-size: 13px; color: var(--muted); cursor: pointer;
+  transition: background .12s ease, color .12s ease, box-shadow .08s ease, transform .08s ease;
+}
+.tab:hover { background: var(--hover); color: var(--fg); }
+.tab.active {
+  color: var(--fg); font-weight: 500;
+  border-color: var(--key-edge);
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  box-shadow: 0 2px 0 var(--key-edge), var(--shadow);
+}
+.tab.active:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--key-edge); }
+
+.top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+/* 状态芯片：带圆点的键帽标签 */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 23px; padding: 0 9px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 1px 0 var(--line);
+  font-size: 11px; line-height: 1; color: var(--muted);
+  white-space: nowrap;
+}
+.chip.ok { color: var(--green); border-color: rgba(22, 163, 74, .32); background: rgba(22, 163, 74, .08); }
+.chip.blue { color: var(--blue); border-color: rgba(46, 124, 246, .34); background: rgba(46, 124, 246, .08); }
+.chip.fail { color: var(--red); border-color: rgba(214, 69, 69, .32); background: rgba(214, 69, 69, .08); }
+.chip.plain { color: var(--muted); }
+
+/* 状态形状：颜色 + 形状双通道 */
+.sym { width: 7px; height: 7px; flex: none; display: inline-block; background: var(--muted); }
+.sym.ok { background: var(--green); border-radius: 50%; }
+.sym.warn { background: var(--muted); clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 8px; height: 7px; }
+.sym.fail { background: var(--red); border-radius: 1px; }
+.sym.blue { background: var(--blue); border-radius: 50%; }
+.sym.idle { background: transparent; border: 1.5px solid var(--muted); border-radius: 50%; }
+
+/* 主题按钮 */
+.theme-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 10px;
+  border: 1px solid var(--key-edge); border-radius: 7px;
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  box-shadow: 0 2px 0 var(--key-edge);
+  font-size: 12px; color: var(--muted); cursor: pointer;
+}
+.theme-btn:hover { color: var(--fg); border-color: var(--blue); }
+.theme-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--key-edge); }
+.theme-btn svg { width: 15px; height: 15px; flex: none; }
+.theme-btn .ico-sun { display: block; }
+.theme-btn .ico-moon { display: none; }
+:root[data-theme="dark"] .theme-btn .ico-sun { display: none; }
+:root[data-theme="dark"] .theme-btn .ico-moon { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-btn .ico-sun { display: none; }
+  :root:not([data-theme="light"]) .theme-btn .ico-moon { display: block; }
+}
+.theme-word { min-width: 48px; text-align: left; }
+
+/* ================= 页面容器 ================= */
+.stage { flex: 1; min-height: 0; }
+.page { display: none; height: 100%; overflow-y: auto; overflow-x: hidden; padding: 18px 24px 20px; }
+.page.active { display: block; }
+#page-guide.active { display: flex; flex-direction: column; overflow: hidden; }
+
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 15px; }
+.page-head h1 { font-size: 16px; font-weight: 500; line-height: 22px; }
+.page-head .sub { margin-top: 3px; font-size: 12px; line-height: 17px; color: var(--muted); }
+.page-head .ph-right { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* ================= 分组：左竖条 + 小标题 ================= */
+.group { border-left: 3px solid var(--line-strong); padding-left: 15px; min-width: 0; }
+.group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.group-head h2 { font-size: 13px; font-weight: 500; line-height: 18px; letter-spacing: .2px; }
+.group-head .chip { margin-left: auto; }
+.group-note { font-size: 11px; color: var(--muted); margin-left: auto; }
+.hint { margin-top: 8px; font-size: 12px; line-height: 17px; color: var(--muted); }
+
+/* ================= 键帽 ================= */
+.keycap {
+  position: relative; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px;
+  min-height: 58px; padding: 9px 8px 10px;
+  border: 1px solid var(--key-edge); border-radius: 8px;
+  background: linear-gradient(180deg, var(--key-top) 0%, var(--key-bottom) 100%);
+  box-shadow: 0 2px 0 var(--key-edge), var(--shadow);
+  cursor: pointer; user-select: none;
+  transition: transform .08s ease, box-shadow .08s ease, border-color .12s ease;
+}
+.keycap:hover { border-color: var(--blue); }
+.keycap:active, .keycap.pressed {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--key-edge), inset 0 1px 2px rgba(18, 60, 99, .14);
+}
+.keycap.selected {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(46, 124, 246, .20), 0 2px 0 var(--key-edge);
+}
+.keycap.selected .k-value { color: var(--blue); }
+.k-label { font-size: 11px; line-height: 14px; color: var(--muted); }
+.k-value { font-size: 14px; font-weight: 500; line-height: 19px; color: var(--fg); }
+.k-sub { font-size: 10px; line-height: 13px; color: var(--muted); }
+.keycap.static { cursor: default; }
+.keycap.static:hover { border-color: var(--key-edge); }
+
+/* ================= 按键页 ================= */
+.map-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) 188px minmax(0, 1fr);
+  gap: 20px; align-items: center; margin-bottom: 18px;
+}
+.map-grid .group { padding-top: 2px; padding-bottom: 2px; }
+.map-grid .keycap { width: 100%; }
+
+/* 鼠标轮廓 */
+.mouse-figure { position: relative; height: 160px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.mouse-svg { height: 146px; width: auto; overflow: visible; filter: drop-shadow(0 6px 10px rgba(18, 60, 99, .10)); }
+.mouse-svg .body { fill: var(--panel); stroke: currentColor; stroke-width: 3; }
+.mouse-svg .split { stroke: currentColor; stroke-width: 2; opacity: .55; }
+.mouse-svg .wheel { fill: currentColor; }
+.mouse-caption { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font-size: 10px; color: var(--muted); white-space: nowrap; }
+.mouse-tag { position: absolute; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.mouse-tag::after { content: ""; position: absolute; top: 50%; width: 16px; height: 1px; background: var(--line-strong); }
+.mouse-tag.voice { right: -6px; top: 30px; }
+.mouse-tag.voice::after { right: 100%; margin-right: 5px; }
+.mouse-tag.trans { left: -6px; top: 84px; }
+.mouse-tag.trans::after { left: 100%; margin-left: 5px; }
+
+.gesture-group { border-left-color: var(--line-strong); padding-top: 2px; }
+.sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; margin-bottom: 14px; }
+.slider-row {
+  display: grid; grid-template-columns: 60px minmax(0, 1fr) 66px;
+  align-items: center; gap: 10px;
+  font-size: 12px; color: var(--muted);
+}
+.slider-val { font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--fg); text-align: right; }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 18px; margin: 0; background: transparent; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px; background: var(--track);
+  box-shadow: inset 0 1px 1px rgba(18, 60, 99, .10);
+  transition: box-shadow .1s ease;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 16px; height: 16px; margin-top: -5px; border-radius: 50%;
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  border: 2px solid var(--blue);
+  box-shadow: 0 1px 2px rgba(18, 60, 99, .22);
+}
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(46, 124, 246, .22); }
+.slider-row.dragging input[type="range"]::-webkit-slider-runnable-track,
+.gain-row.dragging input[type="range"]::-webkit-slider-runnable-track {
+  box-shadow: inset 0 1px 3px rgba(18, 60, 99, .26);
+}
+.slider-row.dragging .slider-val { color: var(--blue); }
+
+.slots4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.slots4 .keycap { min-height: 64px; }
+
+/* 常用快捷键：一排小键帽 */
+.quick { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.quick-label { font-size: 11px; color: var(--muted); margin-right: 2px; }
+.qk {
+  height: 28px; padding: 0 11px; border-radius: 6px;
+  border: 1px solid var(--key-edge);
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  box-shadow: 0 2px 0 var(--key-edge);
+  font-family: var(--mono); font-size: 12px; color: var(--fg);
+  cursor: pointer; transition: transform .08s ease, box-shadow .08s ease, border-color .12s ease;
+}
+.qk:hover { border-color: var(--blue); color: var(--blue); }
+.qk:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--key-edge); }
+.qk.custom { border-style: dashed; box-shadow: none; color: var(--blue); }
+
+.statusline { display: flex; align-items: center; gap: 7px; margin-top: 15px; font-size: 12px; line-height: 17px; color: var(--muted); }
+
+/* ================= 连接页 ================= */
+.conn-badge { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--green); background: rgba(22, 163, 74, .10); border: 1px solid rgba(22, 163, 74, .28); border-radius: 999px; padding: 2px 10px; vertical-align: 2px; }
+.conn-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; margin-bottom: 20px; }
+.conn-grid .group { padding-right: 8px; }
+.device { display: flex; align-items: flex-start; gap: 9px; }
+.device-name { font-size: 14px; font-weight: 500; line-height: 20px; }
+.device-note { margin-top: 1px; font-size: 11px; line-height: 16px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.metric-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.metric-row:last-child { border-bottom: 0; }
+.metric-row .m-label { color: var(--fg); }
+.metric-row .m-side { display: flex; align-items: center; gap: 6px; }
+.gain-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 12px; padding: 9px 0 4px; }
+.gain-row > span:first-child { font-size: 13px; }
+.gain-row .gain-val { font-family: var(--mono); font-size: 13px; text-align: right; }
+
+.voice-setup { border-left-color: var(--line-strong); padding-top: 2px; }
+.voice-setup .cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 2px; }
+.step-line { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; margin-bottom: 9px; }
+.step-line .num { width: 19px; height: 19px; flex: none; display: grid; place-items: center; border-radius: 5px; border: 1px solid var(--key-edge); background: linear-gradient(180deg, var(--key-top), var(--key-bottom)); box-shadow: 0 1px 0 var(--key-edge); font-family: var(--mono); font-size: 11px; font-weight: 500; }
+.opt { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 13px; background: var(--bg); }
+.opt.on { border-color: var(--blue); background: var(--hover); }
+.opt.dim { color: var(--muted); }
+.radio { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; position: relative; }
+.opt.on .radio { border-color: var(--blue); }
+.opt.on .radio::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--blue); }
+.opt .opt-note { margin-left: auto; font-size: 11px; color: var(--muted); }
+.hotkey-box { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; border: 1px solid var(--blue); background: var(--hover); border-radius: 8px; }
+.hotkey-box b { font-family: var(--mono); font-size: 15px; font-weight: 500; color: var(--blue); }
+.do-list { font-size: 12px; line-height: 22px; color: var(--muted); }
+.do-list b { color: var(--fg); font-weight: 500; font-family: var(--mono); }
+
+/* ================= 设置页 ================= */
+.settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px 34px; }
+.settings-grid .group { padding-bottom: 2px; }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.set-row:last-child { border-bottom: 0; }
+.set-name { font-size: 14px; line-height: 19px; }
+.set-desc { margin-top: 2px; font-size: 11px; line-height: 16px; color: var(--muted); }
+.set-ctl { display: flex; align-items: center; gap: 8px; }
+.set-ctl .val { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+
+/* 拨动式键帽开关 */
+.toggle {
+  width: 46px; height: 26px; flex: none; position: relative;
+  border: 1px solid var(--key-edge); border-radius: 999px;
+  background: var(--track); cursor: pointer; padding: 0;
+  box-shadow: inset 0 1px 2px rgba(18, 60, 99, .12);
+  transition: background .12s ease, border-color .12s ease;
+}
+.toggle .knob {
+  position: absolute; top: 2px; left: 2px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  box-shadow: 0 2px 0 var(--key-edge), 0 1px 2px rgba(0, 0, 0, .16);
+  transition: left .12s ease;
+}
+.toggle.on { background: var(--blue); border-color: var(--blue); }
+.toggle.on .knob { left: 22px; }
+
+/* 连体键帽分段控件 */
+.seg { display: inline-flex; border: 1px solid var(--key-edge); border-radius: 8px; background: var(--track); padding: 2px; }
+.seg button {
+  border: 0; border-radius: 6px; background: transparent;
+  height: 24px; padding: 0 10px; font-size: 12px; color: var(--muted); cursor: pointer;
+}
+.seg button + button { box-shadow: inset 1px 0 0 var(--line); }
+.seg button.on {
+  color: var(--fg); font-weight: 500;
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  box-shadow: 0 2px 0 var(--key-edge), inset 0 0 0 0 transparent;
+}
+
+.btn {
+  height: 30px; padding: 0 14px; border-radius: 7px;
+  border: 1px solid var(--key-edge); background: transparent;
+  font-size: 12px; color: var(--fg); cursor: pointer;
+  transition: background .12s ease, border-color .12s ease, transform .08s ease;
+}
+.btn:hover { background: var(--hover); border-color: var(--blue); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 500; box-shadow: 0 2px 0 rgba(20, 72, 160, .35); }
+.btn.primary:hover { filter: brightness(1.06); background: var(--blue); }
+.btn.primary:active { box-shadow: 0 1px 0 rgba(20, 72, 160, .35); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn:disabled:hover { background: transparent; border-color: var(--key-edge); }
+
+/* ================= 引导页 ================= */
+.guide-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.crumbs { display: flex; align-items: center; font-size: 12px; line-height: 18px; color: var(--muted); }
+.crumbs span + span::before { content: "›"; margin: 0 8px; opacity: .55; }
+.crumbs span.on { color: var(--fg); font-weight: 500; }
+.step-count { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+/* 步骤键帽 + 导轨 */
+.steps { flex: none; position: relative; display: flex; gap: 7px; padding: 12px 0 14px; }
+.steps .rail { position: absolute; left: 0; right: 0; bottom: 4px; height: 3px; border-radius: 2px; background: var(--track); box-shadow: inset 0 1px 1px rgba(18, 60, 99, .12); }
+.steps .rail i { display: block; height: 100%; width: 14.3%; border-radius: 2px; background: var(--blue); transition: width .3s ease; }
+.step-key {
+  position: relative; z-index: 1;
+  width: 25px; height: 24px; padding: 0;
+  border: 1px solid var(--key-edge); border-radius: 6px;
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  box-shadow: 0 2px 0 var(--key-edge);
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  cursor: pointer; transition: transform .08s ease, box-shadow .08s ease, color .12s ease;
+}
+.step-key:hover { color: var(--fg); border-color: var(--blue); }
+.step-key:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--key-edge); }
+.step-key.done { color: var(--fg); border-color: var(--line-strong); }
+.step-key.on {
+  color: #fff; background: var(--blue); border-color: var(--blue);
+  box-shadow: 0 2px 0 rgba(20, 72, 160, .45);
+  transform: translateY(1px);
+}
+
+.guide-layout { flex: 1; min-height: 0; display: flex; gap: 24px; margin-top: 4px; }
+.guide-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.guide-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.g-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.g-title { font-size: 16px; font-weight: 500; line-height: 22px; }
+.g-lead { margin-top: 6px; font-size: 13px; line-height: 20px; color: var(--muted); }
+
+.howto { display: flex; flex-direction: column; gap: 9px; margin-top: 15px; }
+.howto li { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 19px; }
+.howto .num {
+  width: 19px; height: 19px; flex: none; margin-top: 0;
+  display: grid; place-items: center; border-radius: 5px;
+  border: 1px solid var(--key-edge); background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  box-shadow: 0 1px 0 var(--key-edge);
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+}
+
+/* 语音测试 */
+.voice-box { margin-top: 16px; border-left: 3px solid var(--line-strong); padding-left: 15px; }
+.voice-box[hidden] { display: none; }
+.sample { font-size: 12px; line-height: 18px; color: var(--muted); }
+.sample b { color: var(--fg); font-weight: 500; }
+.voice-box textarea {
+  display: block; width: 100%; margin-top: 9px; resize: none;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); color: var(--fg); padding: 9px 11px;
+  font-size: 14px; line-height: 20px; outline: none;
+}
+.voice-box textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(46, 124, 246, .16); }
+.voice-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 7px; }
+.voice-status { font-size: 12px; line-height: 17px; color: var(--muted); }
+.voice-status.ok { color: var(--green); }
+.voice-status.fail { color: var(--red); }
+
+.g-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
+.foot-left { display: flex; align-items: center; gap: 12px; }
+.linkbtn { border: 0; background: transparent; padding: 4px 0; font-size: 12px; line-height: 18px; color: var(--muted); cursor: pointer; }
+.linkbtn:hover { color: var(--fg); text-decoration: underline; }
+.foot-right { display: flex; align-items: center; gap: 9px; }
+.g-hint { font-size: 11px; color: var(--muted); margin-right: 4px; }
+
+/* 检查卡 */
+.check-card {
+  width: 272px; flex: none;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); padding: 16px;
+  display: flex; flex-direction: column; gap: 7px;
+  overflow-y: auto;
+}
+.cc-label { font-size: 11px; line-height: 15px; color: var(--muted); letter-spacing: .3px; }
+.cc-badge {
+  width: 46px; height: 46px; margin: 4px 0 2px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; border: 1px solid var(--key-edge);
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  box-shadow: 0 2px 0 var(--key-edge);
+}
+.cc-badge svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cc-badge.ok { color: var(--green); }
+.cc-badge.warn { color: var(--muted); }
+.cc-badge.fail { color: var(--red); }
+.cc-name { font-size: 14px; font-weight: 500; line-height: 20px; }
+.cc-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 17px; color: var(--muted); }
+.cc-state.ok { color: var(--green); }
+.cc-state.warn { color: var(--muted); }
+.cc-state.fail { color: var(--red); }
+.cc-detail { font-size: 12px; line-height: 18px; color: var(--muted); }
+.cc-sep { height: 1px; background: var(--line); margin: 8px 0 3px; }
+.health { display: flex; flex-direction: column; gap: 5px; }
+.health-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.health-item .chip { max-width: 190px; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 21px; }
+.health-item .chip .sym { margin-right: 6px; vertical-align: 1px; }
+.health-state { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.health-state.ok { color: var(--green); }
+.health-state.fail { color: var(--red); }
+
+/* ================= 提示条 ================= */
+#toast {
+  position: fixed; left: 50%; bottom: 22px; z-index: 60;
+  transform: translate(-50%, 8px);
+  max-width: 80vw; padding: 8px 15px; border-radius: 7px;
+  background: var(--fg); color: var(--bg);
+  font-size: 12px; line-height: 17px;
+  opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+  box-shadow: 0 6px 18px rgba(18, 60, 99, .20);
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 小屏兜底：避免横向滚动 */
+@media (max-width: 960px) {
+  .map-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .mouse-figure { display: none; }
+  .settings-grid, .conn-grid { grid-template-columns: minmax(0, 1fr); }
+  .check-card { width: 236px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ================= 顶栏 ================= -->
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span>小爱语音输入</div>
+    <nav class="tabs" role="tablist" aria-label="页面">
+      <button class="tab active" type="button" data-page="keys" role="tab" aria-selected="true">按键</button>
+      <button class="tab" type="button" data-page="conn" role="tab" aria-selected="false">连接</button>
+      <button class="tab" type="button" data-page="settings" role="tab" aria-selected="false">设置</button>
+      <button class="tab" type="button" data-page="guide" role="tab" aria-selected="false">引导</button>
+    </nav>
+    <div class="top-right">
+      <span class="chip ok"><i class="sym ok"></i>已连接</span>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="切换明暗主题">
+        <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"></path>
+        </svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path>
+        </svg>
+        <span class="theme-word" id="themeWord">浅色</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+
+    <!-- ================= 按键页 ================= -->
+    <section class="page active" id="page-keys">
+      <div class="page-head">
+        <div>
+          <h1>按键映射</h1>
+          <p class="sub">语音键固定为语音输入；翻译键可改绑，按住滑动可触发四个快捷键。</p>
+        </div>
+        <div class="ph-right">
+          <span>启用翻译键四向手势</span>
+          <button class="toggle on" id="tgGesture" type="button" role="switch" aria-checked="true" aria-label="启用翻译键四向手势"><span class="knob"></span></button>
+        </div>
+      </div>
+
+      <div class="map-grid">
+        <section class="group">
+          <div class="group-head">
+            <h2>语音键</h2>
+            <span class="chip ok"><i class="sym ok"></i>固定</span>
+          </div>
+          <div class="keycap static">
+            <span class="k-label">按下</span>
+            <span class="k-value">语音输入</span>
+            <span class="k-sub">不可改绑</span>
+          </div>
+          <p class="hint">按下开始录音，再按一次结束。</p>
+        </section>
+
+        <div class="mouse-figure" aria-hidden="true">
+          <svg class="mouse-svg" viewBox="0 0 76 110">
+            <rect class="body" x="12" y="6" width="52" height="96" rx="26"></rect>
+            <path class="split" d="M38 7v42M12 49h52"></path>
+            <circle class="wheel" cx="38" cy="29" r="4.5"></circle>
+          </svg>
+          <span class="mouse-tag voice"><i class="sym ok"></i>语音键</span>
+          <span class="mouse-tag trans"><i class="sym blue"></i>翻译键</span>
+          <span class="mouse-caption">小米蓝牙语音鼠标</span>
+        </div>
+
+        <section class="group">
+          <div class="group-head">
+            <h2>翻译键 · 单击</h2>
+            <span class="chip blue"><i class="sym blue"></i>可改绑</span>
+          </div>
+          <div class="keycap" data-slot="tap" data-name="单击" role="button" tabindex="0" aria-pressed="false">
+            <span class="k-label">单击</span>
+            <span class="k-value">Enter</span>
+            <span class="k-sub">点选后绑定</span>
+          </div>
+          <p class="hint">时间窗内不滑动即触发。</p>
+        </section>
+      </div>
+
+      <section class="group gesture-group">
+        <div class="group-head">
+          <h2>按住翻译键 · 四向滑动</h2>
+          <span class="group-note">滑动时锁定光标</span>
+        </div>
+
+        <div class="sliders">
+          <label class="slider-row">
+            <span>时间窗</span>
+            <input id="rngTime" type="range" min="800" max="3000" step="100" value="1500" aria-label="时间窗">
+            <span class="slider-val" id="valTime">1500 ms</span>
+          </label>
+          <label class="slider-row">
+            <span>滑动阈值</span>
+            <input id="rngDist" type="range" min="20" max="100" step="5" value="40" aria-label="滑动阈值">
+            <span class="slider-val" id="valDist">40 px</span>
+          </label>
+        </div>
+
+        <div class="slots4">
+          <div class="keycap selected" data-slot="left" data-name="← 左" role="button" tabindex="0" aria-pressed="true">
+            <span class="k-label">← 左</span>
+            <span class="k-value">Ctrl+C</span>
+          </div>
+          <div class="keycap" data-slot="right" data-name="→ 右" role="button" tabindex="0" aria-pressed="false">
+            <span class="k-label">→ 右</span>
+            <span class="k-value">Ctrl+V</span>
+          </div>
+          <div class="keycap" data-slot="up" data-name="↑ 上" role="button" tabindex="0" aria-pressed="false">
+            <span class="k-label">↑ 上</span>
+            <span class="k-value">Ctrl+Z</span>
+          </div>
+          <div class="keycap" data-slot="down" data-name="↓ 下" role="button" tabindex="0" aria-pressed="false">
+            <span class="k-label">↓ 下</span>
+            <span class="k-value">Enter</span>
+          </div>
+        </div>
+
+        <div class="quick">
+          <span class="quick-label">常用快捷键（点选槽位后应用）</span>
+          <button class="qk" type="button" data-quick="Ctrl+C">Ctrl+C</button>
+          <button class="qk" type="button" data-quick="Ctrl+V">Ctrl+V</button>
+          <button class="qk" type="button" data-quick="Ctrl+Z">Ctrl+Z</button>
+          <button class="qk" type="button" data-quick="Ctrl+Y">Ctrl+Y</button>
+          <button class="qk" type="button" data-quick="Ctrl+A">Ctrl+A</button>
+          <button class="qk" type="button" data-quick="Space">空格</button>
+          <button class="qk" type="button" data-quick="Enter">回车</button>
+          <button class="qk custom" id="qkCustom" type="button">自定义…</button>
+        </div>
+      </section>
+
+      <div class="statusline"><i class="sym ok"></i><span id="keysStatus">按键监听已就绪 · 点选槽位后用常用键绑定</span></div>
+    </section>
+
+    <!-- ================= 连接页 ================= -->
+    <section class="page" id="page-conn">
+      <div class="page-head">
+        <div>
+          <h1>连接<span class="conn-badge"><i class="sym ok"></i>已连接</span></h1>
+          <p class="sub">蓝牙 GATT 链路 · 断连后自动重连</p>
+        </div>
+        <div class="ph-right"><span class="chip plain">BLE · 0x2717 / 0x501D</span></div>
+      </div>
+
+      <div class="conn-grid">
+        <section class="group">
+          <div class="group-head"><h2>鼠标连接</h2></div>
+          <div class="device">
+            <i class="sym ok" style="margin-top:7px"></i>
+            <div>
+              <div class="device-name">小爱蓝牙语音鼠标</div>
+              <div class="device-note">语音键与翻译键事件已就绪 · BLE GATT</div>
+            </div>
+          </div>
+          <div class="chips">
+            <span class="chip">睡眠唤醒后自动重连</span>
+            <span class="chip">断连自动重连 ×6</span>
+            <span class="chip">音频帧 42,318</span>
+          </div>
+          <div class="metric-row"><span class="m-label">按键监听</span><span class="m-side"><span class="chip ok"><i class="sym ok"></i>已就绪</span></span></div>
+          <div class="metric-row"><span class="m-label">解码服务</span><span class="m-side"><span class="chip ok"><i class="sym ok"></i>已就绪</span></span></div>
+          <div class="metric-row">
+            <span class="m-label">最近一次录音</span>
+            <span class="m-side"><span class="chip">帧数 1284</span><span class="chip">峰值 9726</span></span>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group-head"><h2>语音设备</h2></div>
+          <div class="device">
+            <i class="sym ok" style="margin-top:7px"></i>
+            <div>
+              <div class="device-name">CABLE In 16ch</div>
+              <div class="device-note">VB-Audio Virtual Cable · 语音写入此设备，不改系统默认</div>
+            </div>
+          </div>
+          <div class="gain-row">
+            <span>增益</span>
+            <input id="rngGain" type="range" min="1" max="10" step="0.5" value="5" aria-label="增益">
+            <span class="gain-val" id="valGain">5.0</span>
+          </div>
+          <p class="hint" style="margin-top:0">越大越响，也会放大环境噪声。推荐 4–6。</p>
+          <div class="metric-row" style="margin-top:8px"><span class="m-label">默认录音设备</span><span class="m-side"><span class="chip">CABLE Output</span></span></div>
+        </section>
+      </div>
+
+      <section class="group voice-setup">
+        <div class="group-head">
+          <h2>语音输入设置</h2>
+          <span class="group-note">设置一次，之后按语音键说话，再按一次出字。</span>
+        </div>
+        <div class="cols3">
+          <div>
+            <div class="step-line"><span class="num">1</span>选择你在用的输入工具</div>
+            <div class="opt on"><i class="radio"></i>微信输入法<span class="opt-note">默认热键</span></div>
+            <div class="opt dim"><i class="radio"></i>豆包输入法<span class="opt-note">需驱动</span></div>
+          </div>
+          <div>
+            <div class="step-line"><span class="num">2</span>语音键替你按</div>
+            <div class="hotkey-box"><b>Ctrl+Win</b><span class="chip ok"><i class="sym ok"></i>已自动设置</span></div>
+            <p class="hint">微信输入法开始/结束录音的默认热键。</p>
+          </div>
+          <div>
+            <div class="step-line"><span class="num">3</span>照着做（只做一次）</div>
+            <div class="do-list">1. 微信麦克风选 <b>CABLE Output</b><br>2. 切到微信输入法<br>3. 按语音键说话，再按一次出字</div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================= 设置页 ================= -->
+    <section class="page" id="page-settings">
+      <div class="page-head">
+        <div>
+          <h1>设置</h1>
+          <p class="sub">权限、通用、首次设置与诊断集中在这里。</p>
+        </div>
+        <div class="ph-right"><span class="chip plain">v0.4.0 · 本地开发版</span></div>
+      </div>
+
+      <div class="settings-grid">
+        <!-- 权限 -->
+        <section class="group">
+          <div class="group-head"><h2>权限</h2></div>
+          <div class="set-row">
+            <div><div class="set-name">蓝牙</div><div class="set-desc">连接鼠标，读取按键与音频</div></div>
+            <div class="set-ctl"><span class="chip ok"><i class="sym ok"></i>语音链路已就绪</span></div>
+          </div>
+          <div class="set-row">
+            <div><div class="set-name">按键监听与映射</div><div class="set-desc">只监听本鼠标，配置了动作才发送</div></div>
+            <div class="set-ctl"><span class="chip ok"><i class="sym ok"></i>已运行</span></div>
+          </div>
+          <div class="set-row">
+            <div><div class="set-name">音频设备</div><div class="set-desc">不改动系统默认设备</div></div>
+            <div class="set-ctl"><span class="chip ok"><i class="sym ok"></i>已就绪</span></div>
+          </div>
+        </section>
+
+        <!-- 通用 -->
+        <section class="group">
+          <div class="group-head"><h2>通用</h2></div>
+          <div class="set-row">
+            <div><div class="set-name">外观</div><div class="set-desc">跟随系统深浅色自动切换</div></div>
+            <div class="set-ctl">
+              <div class="seg" role="group" aria-label="外观">
+                <button type="button" class="on" data-theme-set="system" aria-pressed="true">跟随系统</button>
+                <button type="button" data-theme-set="light" aria-pressed="false">浅色</button>
+                <button type="button" data-theme-set="dark" aria-pressed="false">深色</button>
+              </div>
+            </div>
+          </div>
+          <div class="set-row">
+            <div><div class="set-name">登录时自动启动</div><div class="set-desc">开机后自动在托盘常驻</div></div>
+            <div class="set-ctl"><button class="toggle" id="tgAuto" type="button" role="switch" aria-checked="false" aria-label="登录时自动启动"><span class="knob"></span></button></div>
+          </div>
+          <div class="set-row">
+            <div><div class="set-name">应用语言</div><div class="set-desc">界面文案语言</div></div>
+            <div class="set-ctl"><span class="val">简体中文</span></div>
+          </div>
+          <div class="set-row">
+            <div><div class="set-name">恢复默认</div><div class="set-desc">动作表、增益与开机自启恢复初始值</div></div>
+            <div class="set-ctl"><button class="btn" id="btnReset" type="button">恢复默认</button></div>
+          </div>
+        </section>
+
+        <!-- 首次设置 -->
+        <section class="group">
+          <div class="group-head"><h2>首次设置</h2></div>
+          <div class="set-row">
+            <div><div class="set-name">重新运行设置向导</div><div class="set-desc">重新走一遍首次设置；不会清除按键映射、设备与语音设置</div></div>
+            <div class="set-ctl"><button class="btn" id="btnRerun" type="button">重新运行向导</button></div>
+          </div>
+        </section>
+
+        <!-- 诊断 -->
+        <section class="group">
+          <div class="group-head"><h2>诊断与日志</h2></div>
+          <div class="set-row">
+            <div><div class="set-name">诊断摘要</div><div class="set-desc">版本、连接状态、音频设备与体检结果</div></div>
+            <div class="set-ctl"><button class="btn" id="btnDiag" type="button">复制诊断信息</button></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ================= 引导页 ================= -->
+    <section class="page" id="page-guide">
+      <div class="guide-top">
+        <nav class="crumbs" id="gCrumbs"><span class="on">准备</span><span>连接</span><span>试一下</span></nav>
+        <span class="step-count" id="gCount">第 1 / 7 步</span>
+      </div>
+
+      <div class="steps" id="gSteps">
+        <div class="rail"><i id="gPbar"></i></div>
+        <button class="step-key on" type="button" data-step="0" aria-label="第 1 步">1</button>
+        <button class="step-key" type="button" data-step="1" aria-label="第 2 步">2</button>
+        <button class="step-key" type="button" data-step="2" aria-label="第 3 步">3</button>
+        <button class="step-key" type="button" data-step="3" aria-label="第 4 步">4</button>
+        <button class="step-key" type="button" data-step="4" aria-label="第 5 步">5</button>
+        <button class="step-key" type="button" data-step="5" aria-label="第 6 步">6</button>
+        <button class="step-key" type="button" data-step="6" aria-label="第 7 步">7</button>
+      </div>
+
+      <div class="guide-layout">
+        <div class="guide-main">
+          <div class="guide-scroll">
+            <div class="g-head">
+              <h1 class="g-title" id="gTitle">检查虚拟声卡</h1>
+              <button class="btn" id="btnRestart" type="button">重新开始</button>
+            </div>
+            <p class="g-lead" id="gLead"></p>
+            <ol class="howto" id="gHowto"></ol>
+
+            <div class="voice-box" id="gVoiceBox" hidden>
+              <div class="sample">示例句：<b>“今天天气不错，我们下午去公园走走吧。”</b></div>
+              <textarea id="gVoice" rows="3" spellcheck="false" placeholder="按住鼠标语音键说出上面这句话，文字会出现在这里…"></textarea>
+              <div class="voice-foot">
+                <span class="voice-status" id="gVoiceStatus">等待语音输入…</span>
+                <button class="linkbtn" id="btnVoiceReset" type="button">重新测试</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="g-foot">
+            <div class="foot-left">
+              <button class="linkbtn" id="btnRefresh" type="button">重新检测</button>
+              <button class="linkbtn" id="btnCopy" type="button">复制诊断信息</button>
+            </div>
+            <div class="foot-right">
+              <span class="g-hint" id="gHint"></span>
+              <button class="btn" id="btnPrev" type="button" disabled>上一步</button>
+              <button class="btn primary" id="btnNext" type="button">继续</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="check-card">
+          <div class="cc-label">检查卡</div>
+          <div class="cc-badge ok" id="ccBadge" aria-hidden="true"></div>
+          <div class="cc-name" id="ccName">CABLE 虚拟声卡</div>
+          <div class="cc-state ok" id="ccState"><i class="sym ok"></i><span id="ccStateText">正常</span></div>
+          <div class="cc-detail" id="ccDetail"></div>
+          <div class="cc-sep"></div>
+          <div class="cc-label">体检 6 项</div>
+          <ul class="health" id="healthList"></ul>
+        </aside>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+(function () {
+  var root = document.documentElement;
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  var themeBtn = document.getElementById("themeBtn");
+  var themeWord = document.getElementById("themeWord");
+  var toastEl = document.getElementById("toast");
+  var toastTimer = 0;
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+  }
+
+  /* ================= 主题 ================= */
+  function effectiveTheme() {
+    var attr = root.getAttribute("data-theme");
+    if (attr === "light" || attr === "dark") return attr;
+    return mq.matches ? "dark" : "light";
+  }
+  function syncThemeUI() {
+    var mode = root.getAttribute("data-theme") || "system";
+    var dark = effectiveTheme() === "dark";
+    themeWord.textContent = mode === "system" ? (dark ? "跟随 · 深" : "跟随 · 浅") : (dark ? "深色" : "浅色");
+    themeBtn.title = "当前：" + (mode === "system" ? "跟随系统" : mode === "dark" ? "深色" : "浅色");
+    document.querySelectorAll("[data-theme-set]").forEach(function (b) {
+      var on = b.getAttribute("data-theme-set") === mode;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function setTheme(mode) {
+    if (mode === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", mode);
+    syncThemeUI();
+  }
+  themeBtn.addEventListener("click", function () {
+    setTheme(effectiveTheme() === "dark" ? "light" : "dark");
+  });
+  if (mq.addEventListener) mq.addEventListener("change", syncThemeUI);
+
+  /* ================= 切页 ================= */
+  function showPage(name) {
+    var page = document.getElementById("page-" + name);
+    if (!page) return;
+    document.querySelectorAll(".tab").forEach(function (t) {
+      var on = t.getAttribute("data-page") === name;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    document.querySelectorAll(".page").forEach(function (p) {
+      p.classList.toggle("active", p === page);
+    });
+  }
+  document.querySelectorAll(".tab").forEach(function (t) {
+    t.addEventListener("click", function () { showPage(t.getAttribute("data-page")); });
+  });
+
+  /* ================= 开关 ================= */
+  document.querySelectorAll(".toggle").forEach(function (tg) {
+    tg.addEventListener("click", function () {
+      var on = !tg.classList.contains("on");
+      tg.classList.toggle("on", on);
+      tg.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  });
+
+  /* ================= 滑条 ================= */
+  function bindRange(id, outId, fmt, rowSel) {
+    var input = document.getElementById(id);
+    var out = document.getElementById(outId);
+    if (!input || !out) return;
+    function update() {
+      var v = parseFloat(input.value);
+      out.textContent = fmt(v);
+      var row = input.closest(rowSel);
+      if (row) {
+        var min = parseFloat(input.min), max = parseFloat(input.max);
+        row.style.setProperty("--pct", ((v - min) / (max - min) * 100) + "%");
+      }
+    }
+    input.addEventListener("input", update);
+    input.addEventListener("pointerdown", function () {
+      var row = input.closest(rowSel);
+      if (row) row.classList.add("dragging");
+    });
+    ["pointerup", "pointercancel", "blur"].forEach(function (ev) {
+      input.addEventListener(ev, function () {
+        var row = input.closest(rowSel);
+        if (row) row.classList.remove("dragging");
+      });
+    });
+    update();
+  }
+  bindRange("rngTime", "valTime", function (v) { return Math.round(v) + " ms"; }, ".slider-row");
+  bindRange("rngDist", "valDist", function (v) { return Math.round(v) + " px"; }, ".slider-row");
+  bindRange("rngGain", "valGain", function (v) { return v.toFixed(1); }, ".gain-row");
+
+  /* ================= 槽位与快捷键 ================= */
+  var selected = document.querySelector(".keycap.selected");
+  var keysStatus = document.getElementById("keysStatus");
+
+  function setKeysStatus(msg) { keysStatus.textContent = msg; }
+
+  document.querySelectorAll("[data-slot]").forEach(function (slot) {
+    function pick() {
+      document.querySelectorAll("[data-slot]").forEach(function (s) {
+        var on = s === slot;
+        s.classList.toggle("selected", on);
+        s.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      selected = slot;
+      setKeysStatus("已选中「" + slot.getAttribute("data-name") + "」，点常用键或自定义…");
+    }
+    slot.addEventListener("click", pick);
+    slot.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
+    });
+  });
+
+  document.querySelectorAll("[data-quick]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!selected) { toast("请先点选一个槽位"); return; }
+      var val = btn.getAttribute("data-quick");
+      var valueEl = selected.querySelector(".k-value");
+      if (valueEl) valueEl.textContent = val;
+      setKeysStatus("已把 " + val + " 绑定到「" + selected.getAttribute("data-name") + "」");
+      toast("已绑定 " + val + " → " + selected.getAttribute("data-name"));
+    });
+  });
+  var qkCustom = document.getElementById("qkCustom");
+  qkCustom.addEventListener("click", function () { toast("演示：打开自定义快捷键录入（样稿不实际录入）"); });
+
+  /* ================= 设置页按钮 ================= */
+  document.querySelectorAll("[data-theme-set]").forEach(function (b) {
+    b.addEventListener("click", function () { setTheme(b.getAttribute("data-theme-set")); });
+  });
+  document.getElementById("btnReset").addEventListener("click", function () { toast("已恢复默认设置（演示）"); });
+  document.getElementById("btnDiag").addEventListener("click", function () { toast("诊断信息已复制（演示）"); });
+  document.getElementById("btnRerun").addEventListener("click", function () {
+    showPage("guide");
+    goStep(0);
+    toast("已重新打开设置向导（演示）");
+  });
+
+  /* ================= 引导页 ================= */
+  var STATUS_TEXT = { ok: "正常", warn: "待处理", fail: "异常" };
+  var STATUS_ICON = {
+    ok: '<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg>',
+    warn: '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4z"></path><path d="M12 10v4M12 17h.01"></path></svg>',
+    fail: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"></rect><path d="M9 9l6 6M15 9l-6 6"></path></svg>'
+  };
+  var PHASES = ["准备", "连接", "试一下"];
+
+  /* 7 步向导；体检 6 项：4 正常 / 1 待处理 / 1 异常 */
+  var STEPS = [
+    {
+      phase: 0, checkName: "CABLE 虚拟声卡", status: "ok", score: 96,
+      title: "检查虚拟声卡",
+      lead: "语音会先写进 CABLE In 16ch，再由微信输入法从 CABLE Output 读走。",
+      detail: "CABLE In 16ch 与 CABLE Output 均已就绪",
+      howto: [
+        "安装 VB-Audio Virtual Cable；如果已安装可跳过。",
+        "安装后重启电脑，确认设备列表出现 CABLE In 16ch 与 CABLE Output。",
+        "看右侧检查卡：两端都在即正常。"
+      ]
+    },
+    {
+      phase: 0, checkName: "通信闪避", status: "warn", score: 62,
+      title: "关闭通信闪避",
+      lead: "默认情况下，Windows 在录音时会把其他应用的声音压低，甚至静音。",
+      detail: "当前：其他声音降低 80%，录音时其他应用声音会被压低",
+      howto: [
+        "打开 Windows 声音设置 → 通信。",
+        "选择「不执行任何操作」，关闭通信闪避。",
+        "回到本页点「重新检测」，检查卡会变为正常。"
+      ]
+    },
+    {
+      phase: 1, checkName: "鼠标 BLE", status: "ok", score: 92,
+      title: "连接语音鼠标",
+      lead: "鼠标通过蓝牙连接，按键事件和语音数据都走这条链路。",
+      detail: "已连接 · 语音键与翻译键事件正常",
+      howto: [
+        "动一下鼠标，把设备从休眠中唤醒。",
+        "等待右侧检查卡变为「正常」。",
+        "仍然连不上时，检查系统蓝牙是否开启。"
+      ]
+    },
+    {
+      phase: 1, checkName: "解码服务与音频输出", status: "ok", score: 94,
+      title: "确认解码与音频输出",
+      lead: "解码服务负责把音频帧还原成 PCM，再写到 CABLE 播放侧。",
+      detail: "解码服务运行中，CABLE 播放侧可用",
+      howto: [
+        "启动主程序后，解码服务会自动运行。",
+        "CABLE 播放设备需要存在且至少 2 声道。",
+        "看右侧检查卡确认两者的状态。"
+      ]
+    },
+    {
+      phase: 2, checkName: "微信输入法", status: "ok", score: 88,
+      title: "设置微信输入法",
+      lead: "微信输入法负责把语音变成文字，它的麦克风要指向 CABLE。",
+      detail: "Ctrl+Win 热键已设置，麦克风指向 CABLE Output",
+      howto: [
+        "切换到微信输入法。",
+        "打开设置 → 语音，麦克风选择 CABLE Output。",
+        "确认语音热键是 Ctrl+Win。",
+        "回到任意输入框，按语音键试一次。"
+      ]
+    },
+    {
+      phase: 2, checkName: "麦克风实测", status: "fail", score: 24,
+      title: "麦克风实测",
+      lead: "从 CABLE Output 回采一段测试音，确认整条链路有声。",
+      detail: "回采峰值为 0，未检测到 CABLE Output 的声音",
+      howto: [
+        "点「重新检测」，触发一次回采测试音。",
+        "观察回采电平是否有波形。",
+        "无波形时，检查 CABLE Output 是否为默认录音设备。"
+      ]
+    },
+    {
+      phase: 2, checkName: "语音输入测试", status: "warn", score: null,
+      title: "说一句话试试",
+      lead: "前面的检查正常后，用鼠标语音键说一句常见的话，确认文字能出现在下面的输入框里。",
+      detail: "在左侧输入框说出示例句，文字上屏即通过",
+      voice: true,
+      howto: [
+        "光标放进下面的输入框（进入本步会自动聚焦）。",
+        "按住鼠标语音键，清楚地说出示例句。",
+        "松开后等 1–2 秒，看文字是否上屏。"
+      ]
+    }
+  ];
+
+  var cur = 0;
+  var gTitle = document.getElementById("gTitle");
+  var gLead = document.getElementById("gLead");
+  var gHowto = document.getElementById("gHowto");
+  var gVoiceBox = document.getElementById("gVoiceBox");
+  var gVoice = document.getElementById("gVoice");
+  var gVoiceStatus = document.getElementById("gVoiceStatus");
+  var gCrumbs = document.getElementById("gCrumbs");
+  var gCount = document.getElementById("gCount");
+  var gPbar = document.getElementById("gPbar");
+  var gHint = document.getElementById("gHint");
+  var btnPrev = document.getElementById("btnPrev");
+  var btnNext = document.getElementById("btnNext");
+  var ccBadge = document.getElementById("ccBadge");
+  var ccName = document.getElementById("ccName");
+  var ccState = document.getElementById("ccState");
+  var ccStateText = document.getElementById("ccStateText");
+  var ccDetail = document.getElementById("ccDetail");
+  var healthList = document.getElementById("healthList");
+
+  function renderHealth() {
+    healthList.innerHTML = STEPS.slice(0, 6).map(function (s) {
+      return '<li class="health-item">' +
+        '<span class="chip ' + s.status + '"><i class="sym ' + s.status + '"></i>' + s.checkName + '</span>' +
+        '<span class="health-state ' + s.status + '">' + STATUS_TEXT[s.status] + '</span>' +
+        '</li>';
+    }).join("");
+  }
+
+  function renderCheck(s) {
+    ccBadge.className = "cc-badge " + s.status;
+    ccBadge.innerHTML = STATUS_ICON[s.status];
+    ccName.textContent = s.checkName;
+    ccState.className = "cc-state " + s.status;
+    ccState.innerHTML = '<i class="sym ' + s.status + '"></i><span id="ccStateText">' + STATUS_TEXT[s.status] + '</span>';
+    ccDetail.textContent = s.detail;
+  }
+
+  function renderGuide() {
+    var s = STEPS[cur];
+    gTitle.textContent = s.title;
+    gLead.textContent = s.lead;
+    gHowto.innerHTML = s.howto.map(function (t, i) {
+      return '<li><span class="num">' + (i + 1) + '</span><span>' + t + '</span></li>';
+    }).join("");
+
+    gVoiceBox.hidden = !s.voice;
+    if (s.voice) {
+      setTimeout(function () { gVoice.focus(); }, 40);
+    }
+
+    gCrumbs.innerHTML = PHASES.map(function (p, i) {
+      return '<span class="' + (i === s.phase ? "on" : "") + '">' + p + "</span>";
+    }).join("");
+    gCount.textContent = "第 " + (cur + 1) + " / " + STEPS.length + " 步";
+    gPbar.style.width = ((cur + 1) / STEPS.length * 100).toFixed(1) + "%";
+
+    document.querySelectorAll(".step-key").forEach(function (n, i) {
+      n.classList.toggle("on", i === cur);
+      n.classList.toggle("done", i < cur);
+      n.setAttribute("aria-current", i === cur ? "step" : "false");
+    });
+
+    btnPrev.disabled = cur === 0;
+    btnNext.textContent = cur === STEPS.length - 1 ? "完成" : "继续";
+    gHint.textContent = cur === STEPS.length - 1 ? "完成后可随时重新运行向导" : "";
+
+    renderCheck(s);
+  }
+
+  function goStep(n) {
+    if (n < 0 || n >= STEPS.length) return;
+    cur = n;
+    renderGuide();
+  }
+
+  document.querySelectorAll(".step-key").forEach(function (n) {
+    n.addEventListener("click", function () { goStep(parseInt(n.getAttribute("data-step"), 10)); });
+  });
+  btnPrev.addEventListener("click", function () { goStep(cur - 1); });
+  btnNext.addEventListener("click", function () {
+    if (cur === STEPS.length - 1) { toast("设置完成（演示）"); return; }
+    goStep(cur + 1);
+  });
+  document.getElementById("btnRestart").addEventListener("click", function () {
+    goStep(0);
+    toast("已回到第 1 步");
+  });
+  document.getElementById("btnRefresh").addEventListener("click", function () { toast("已重新检测 6 项（演示数据）"); });
+  document.getElementById("btnCopy").addEventListener("click", function () { toast("诊断信息已复制（演示）"); });
+  document.getElementById("btnVoiceReset").addEventListener("click", function () {
+    gVoice.value = "";
+    gVoiceStatus.textContent = "等待语音输入…";
+    gVoiceStatus.className = "voice-status";
+    gVoice.focus();
+  });
+  gVoice.addEventListener("input", function () {
+    var ok = gVoice.value.trim().length > 0;
+    gVoiceStatus.textContent = ok ? "已收到文字 · 语音输入正常" : "等待语音输入…";
+    gVoiceStatus.className = "voice-status" + (ok ? " ok" : "");
+    if (cur === 6) {
+      var s = STEPS[6];
+      s.status = ok ? "ok" : "warn";
+      s.score = ok ? 100 : null;
+      s.detail = ok ? "已收到文字，语音输入链路正常" : "在左侧输入框说出示例句，文字上屏即通过";
+      renderCheck(s);
+    }
+  });
+
+  /* ================= 初始化 ================= */
+  syncThemeUI();
+  renderHealth();
+  renderGuide();
+})();
+</script>
+</body>
+</html>

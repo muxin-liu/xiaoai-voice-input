@@ -12,10 +12,20 @@
   - 解码器状态需要顺序，不能乱序或重复
 """
 import ctypes
+import os
+import pathlib
 import struct
 import sys
 
-DLL_PATH = r"C:\Program Files (x86)\Mi Smart Mouse\asc_lib.dll"
+# 优先用随包携带的 asc_lib.dll（打包后与 decode_service.py 同目录），
+# 其次回退到官方软件安装目录。这样用户无需安装/运行小米官方软件。
+_HERE = pathlib.Path(__file__).resolve().parent
+_CANDIDATES = (
+    pathlib.Path(os.environ.get("XIAOAI_ASC_DLL", "")),
+    _HERE / "asc_lib.dll",
+    pathlib.Path(r"C:\Program Files (x86)\Mi Smart Mouse\asc_lib.dll"),
+)
+DLL_PATH = next((p for p in _CANDIDATES if str(p) and p.is_file()), _CANDIDATES[2])
 PKT = 40
 SAMPLES = 320
 MODE = 1
@@ -23,7 +33,7 @@ PCM_BYTES = SAMPLES * 2
 
 
 def main():
-    dll = ctypes.WinDLL(DLL_PATH)
+    dll = ctypes.WinDLL(str(DLL_PATH))
     dll.ASC_Decoder_Init.argtypes = [ctypes.c_short]
     dll.ASC_Decoder_Init.restype = ctypes.c_short
     dll.ASC_Decoder.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_short]

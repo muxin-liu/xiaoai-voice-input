@@ -14,3 +14,16 @@ tools/sayall-src/
 # 会话/临时输出
 *.log
 *.bin.bak
+
+# 打包产物（体积大，发布走 GitHub Release 附件）
+build/
+dist/
+
+# 本地运行状态：配置与手势校准数据（随机器而变，不入库）
+config.json
+gesture_calib.json
+tools/gesture_data.jsonl
+
+# 编辑器/工具临时目录
+.trae-html-share-packages/
+.uploads/
