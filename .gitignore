@@ -15,9 +15,10 @@ tools/sayall-src/
 *.log
 *.bin.bak
 
-# 打包产物（体积大，发布走 GitHub Release 附件）
-build/
+# 打包产物（体积大，发布走 GitHub Release 附件）；安装包脚本需入库
+build/*
 dist/
+!build/installer.iss
 
 # 本地运行状态：配置与手势校准数据（随机器而变，不入库）
 config.json

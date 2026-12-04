@@ -100,8 +100,18 @@ WebApi 扩展 tools\webapi_ext.py（手势参数热更新、录音统计）
 
 - **已发布 v0.6.11**：https://github.com/muxin-liu/xiaoai-voice-input/releases/tag/v0.6.11
   - 仓库 https://github.com/muxin-liu/xiaoai-voice-input（公开，默认分支 main）
-  - 附件 `xiaoai-voice-input-v0.6.11-win64.zip`（47,210,762 字节）
-  - 发版流程：改 APP_VERSION → `python -m PyInstaller ...` → 生成版本目录与 zip → `git commit` → `git push origin HEAD:main` → `git tag -a vX.Y.Z` + push → `gh release create` 上传 zip（附件名用 ASCII，GitHub 会过滤中文）
+  - 附件①便携版 `xiaoai-voice-input-v0.6.11-win64.zip`（47,210,762 字节，解压即用）
+  - 附件②安装版 `xiaoai-voice-input-setup-0.6.11.exe`（34,986,800 字节，Inno Setup，装到 `%LOCALAPPDATA%\Programs\小爱语音输入`，免管理员）
+  - 发版流程：改 APP_VERSION → `python -m PyInstaller ...` → 生成版本目录与 zip → 编译安装包（见下）→ `git commit` → `git push origin HEAD:main` → `git tag -a vX.Y.Z` + push → `gh release create/upload` 上传两个附件（附件名用 ASCII，GitHub 会过滤中文）
+
+- **安装包构建（每次发版都要出）**：
+  - 工具：Inno Setup 6.7.4，`ISCC.exe` 在 `C:\Users\刘康\AppData\Local\Programs\Inno Setup 6\`（安装时须关沙箱，否则 `TStrongRandom: Failed to load bcrypt.dll`）
+  - 语言文件：`build/lang/ChineseSimplified.isl`（来源 https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl，Inno 自带目录无中文）
+  - 脚本：`build/installer.iss`，必须存为 UTF-8 with BOM，否则中文乱码：
+    `$p=(Resolve-Path 'build\installer.iss'); $t=[IO.File]::ReadAllText($p,[Text.UTF8Encoding]::new($false)); [IO.File]::WriteAllText($p,$t,[Text.UTF8Encoding]::new($true))`
+  - 编译：`ISCC.exe /DMyAppVersion=X.Y.Z build\installer.iss` → 产物 `dist/xiaoai-voice-input-setup-X.Y.Z.exe`
+  - 脚本已 `Excludes` 掉 `app.log`/`config.json`/`gesture_calib.json`，避免把本机运行状态打进安装包
+  - 验证：`setup.exe /VERYSILENT /NOICONS /DIR=<临时目录>` 静默安装，确认 `小爱语音输入.exe`、`_internal\asc_lib.dll`、`unins000.exe` 齐全且无 config.json，再静默卸载清理
 
 - **0.6.11 已打包**：`dist/小爱语音输入-v0.6.11-win64/` 与 `.zip`（约 45.0MB）。
   - VB-Cable 下载入口改为方案 C：未检测到时在语音设备卡上方显示整条高亮提示（图标 + 「还差一个 VB-Cable 就能用了 / 免费、60 秒装完，装完重启电脑」+ 蓝色大按钮「下载并安装」）；检测到后提示条自动收起，只在页头保留「下载 VB-Cable」小链接。

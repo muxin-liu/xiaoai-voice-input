@@ -40,7 +40,16 @@
 
 ## 安装使用
 
-1. 到 [Releases](https://github.com/muxin-liu/xiaoai-voice-input/releases) 下载 `xiaoai-voice-input-v*-win64.zip`，解压到任意目录。
+到 [Releases](https://github.com/muxin-liu/xiaoai-voice-input/releases) 下载，两种版本任选其一：
+
+| 版本 | 文件 | 说明 |
+| --- | --- | --- |
+| 安装版 | `xiaoai-voice-input-setup-*.exe` | 双击安装，自动创建开始菜单/桌面快捷方式，可从「应用和功能」卸载 |
+| 便携版 | `xiaoai-voice-input-v*-win64.zip` | 解压到任意目录，双击 `小爱语音输入.exe` 即用，不写注册表 |
+
+两种版本功能完全一致，都只装到当前用户目录，可随时切换。
+
+1. 按上表下载并安装（或解压运行）小爱语音输入。
 2. 安装 VB-Cable，装完**重启电脑**。
 3. 安装微信输入法，并把它的麦克风设为 `CABLE Output`。
 4. 运行 `小爱语音输入.exe`，按引导走完 7 步。
@@ -67,7 +76,21 @@ python tools/m2_app.py
 python -m PyInstaller --noconfirm --distpath dist --workpath build build/小爱语音输入.spec
 ```
 
-产物在 `dist/小爱语音输入/`，可直接压缩分发。
+便携版（PyInstaller）产物在 `dist/小爱语音输入/`，重命名为 `小爱语音输入-vX.Y.Z-win64/小爱语音输入/` 后压缩即得。
+
+安装版（[Inno Setup 6](https://jrsoftware.org/isinfo.php)）：
+
+```bash
+ISCC.exe /DMyAppVersion=X.Y.Z build/installer.iss
+```
+
+产物为 `dist/xiaoai-voice-input-setup-X.Y.Z.exe`。脚本需要简体中文语言文件，首次编译前下载到 `build/lang/ChineseSimplified.isl`：
+
+```bash
+curl -L -o build/lang/ChineseSimplified.isl https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl
+```
+
+每次发版请把 `xiaoai-voice-input-vX.Y.Z-win64.zip` 与 `xiaoai-voice-input-setup-X.Y.Z.exe` 一并上传到同一个 Release（附件名须为 ASCII）。
 
 ## 目录结构
 
