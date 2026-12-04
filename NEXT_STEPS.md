@@ -98,6 +98,11 @@ WebApi 扩展 tools\webapi_ext.py（手势参数热更新、录音统计）
 
 ## 六、0.6.6~0.6.11 打包与后续规划（2026-12-03）
 
+- **已发布 v0.6.11**：https://github.com/muxin-liu/xiaoai-voice-input/releases/tag/v0.6.11
+  - 仓库 https://github.com/muxin-liu/xiaoai-voice-input（公开，默认分支 main）
+  - 附件 `xiaoai-voice-input-v0.6.11-win64.zip`（47,210,762 字节）
+  - 发版流程：改 APP_VERSION → `python -m PyInstaller ...` → 生成版本目录与 zip → `git commit` → `git push origin HEAD:main` → `git tag -a vX.Y.Z` + push → `gh release create` 上传 zip（附件名用 ASCII，GitHub 会过滤中文）
+
 - **0.6.11 已打包**：`dist/小爱语音输入-v0.6.11-win64/` 与 `.zip`（约 45.0MB）。
   - VB-Cable 下载入口改为方案 C：未检测到时在语音设备卡上方显示整条高亮提示（图标 + 「还差一个 VB-Cable 就能用了 / 免费、60 秒装完，装完重启电脑」+ 蓝色大按钮「下载并安装」）；检测到后提示条自动收起，只在页头保留「下载 VB-Cable」小链接。
   - 首次引导隐藏整个侧边栏（`body.onboarding #app-nav`，宽度/透明度过渡 0.3s），避免用户点到尚未可用的页面；点「开始使用」后侧栏滑入。
