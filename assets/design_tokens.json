@@ -1,0 +1,177 @@
+{
+  "$schema": "https://voxmouse.local/schemas/design-tokens.v1.json",
+  "meta": {
+    "brandCn": "声鼠",
+    "brandEn": "VoxMouse",
+    "version": "1.0.0",
+    "designLanguage": "Win11 Fluent Acoustic × Mi Orange Hardware Accent",
+    "targetPlatform": "Windows 11 (100% - 150% DPI, Light & Dark Modes)"
+  },
+  "color": {
+    "brand": {
+      "primary": "#2563EB",
+      "primaryHover": "#1D4ED8",
+      "primaryLight": "#3B82F6",
+      "primaryDeep": "#312E81",
+      "miOrange": "#FF6900",
+      "miOrangeLight": "#FF8533",
+      "miOrangeDeep": "#EA580C",
+      "miOrangeSoft": "rgba(255, 105, 0, 0.16)"
+    },
+    "state": {
+      "idle": {
+        "solid": "#2563EB",
+        "accent": "#FF6900",
+        "soft": "rgba(37, 99, 235, 0.14)",
+        "border": "rgba(59, 130, 246, 0.40)"
+      },
+      "voice": {
+        "solid": "#FF6900",
+        "gradientStart": "#FF8533",
+        "gradientMid": "#FF6900",
+        "gradientEnd": "#E11D48",
+        "soft": "rgba(255, 105, 0, 0.18)",
+        "border": "rgba(255, 105, 0, 0.55)"
+      },
+      "gesture": {
+        "solid": "#14B8A6",
+        "gradientStart": "#2DD4BF",
+        "gradientEnd": "#0D9488",
+        "soft": "rgba(20, 184, 166, 0.16)",
+        "border": "rgba(45, 212, 191, 0.50)"
+      },
+      "offline": {
+        "solid": "#7B8698",
+        "soft": "rgba(123, 134, 152, 0.16)",
+        "border": "rgba(148, 163, 184, 0.30)"
+      },
+      "error": {
+        "solid": "#EF4444",
+        "soft": "rgba(239, 68, 68, 0.16)",
+        "border": "rgba(248, 113, 113, 0.45)"
+      }
+    },
+    "theme": {
+      "dark": {
+        "bgCanvas": "#111318",
+        "bgMica": "#181B22",
+        "bgCard": "#1F232D",
+        "bgCardHover": "#262B37",
+        "bgInput": "#14171E",
+        "bgAcrylicHud": "rgba(20, 23, 30, 0.84)",
+        "borderSubtle": "rgba(255, 255, 255, 0.08)",
+        "borderStrong": "rgba(255, 255, 255, 0.16)",
+        "textPrimary": "#F8FAFC",
+        "textSecondary": "#A1AEC2",
+        "textMuted": "#6B788E",
+        "keycapBg": "#272C38",
+        "keycapBorder": "rgba(255, 255, 255, 0.16)",
+        "keycapShadow": "#0B0D12"
+      },
+      "light": {
+        "bgCanvas": "#F3F5F9",
+        "bgMica": "#ECEFF5",
+        "bgCard": "#FFFFFF",
+        "bgCardHover": "#F8FAFC",
+        "bgInput": "#F1F5F9",
+        "bgAcrylicHud": "rgba(250, 251, 254, 0.86)",
+        "borderSubtle": "rgba(15, 23, 42, 0.08)",
+        "borderStrong": "rgba(15, 23, 42, 0.16)",
+        "textPrimary": "#0F172A",
+        "textSecondary": "#475569",
+        "textMuted": "#7C8A9E",
+        "keycapBg": "#FFFFFF",
+        "keycapBorder": "rgba(15, 23, 42, 0.14)",
+        "keycapShadow": "#CBD5E1"
+      }
+    }
+  },
+  "typography": {
+    "fontSans": "'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif",
+    "fontMono": "'Cascadia Mono', 'JetBrains Mono', 'Consolas', monospace",
+    "scale": {
+      "pageTitle": { "size": "20px", "weight": 600, "lineHeight": "28px" },
+      "sectionTitle": { "size": "14px", "weight": 600, "lineHeight": "20px" },
+      "body": { "size": "13px", "weight": 400, "lineHeight": "20px" },
+      "caption": { "size": "12px", "weight": 400, "lineHeight": "16px" },
+      "keycap": { "size": "12px", "weight": 600, "lineHeight": "16px", "letterSpacing": "0.02em" }
+    }
+  },
+  "radius": {
+    "xs": "6px",
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "22px",
+    "pill": "9999px"
+  },
+  "spacing": {
+    "unit": 4,
+    "cardPadding": "16px",
+    "sectionGap": "16px",
+    "itemGap": "10px",
+    "pagePadding": "24px"
+  },
+  "elevation": {
+    "card": "0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04)",
+    "hud": "0 12px 32px rgba(0, 0, 0, 0.36), 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12)",
+    "keycap": "inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 var(--vm-keycap-shadow)"
+  },
+  "motion": {
+    "instant": "90ms",
+    "fast": "140ms",
+    "normal": "200ms",
+    "easingStandard": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+    "easingSpring": "cubic-bezier(0.16, 1, 0.3, 1)"
+  },
+  "assets": {
+    "logoSvg": "assets/logo/logo.svg",
+    "logoPng": "assets/logo/logo_512.png",
+    "appIco": "assets/icons/app.ico",
+    "tray": {
+      "DISCONNECTED": "assets/icons/tray_offline.png",
+      "IDLE": "assets/icons/tray_idle.png",
+      "VOICE_ACTIVE": "assets/icons/tray_voice.png",
+      "GESTURE_ARMED": "assets/icons/tray_gesture.png",
+      "GESTURE_DIR": "assets/icons/tray_gesture.png",
+      "ERROR": "assets/icons/tray_offline.png"
+    },
+    "hud": {
+      "up": "assets/icons/hud/hud_up.svg",
+      "down": "assets/icons/hud/hud_down.svg",
+      "left": "assets/icons/hud/hud_left.svg",
+      "right": "assets/icons/hud/hud_right.svg",
+      "center": "assets/icons/hud/hud_center.svg",
+      "mic": "assets/icons/hud/hud_mic.svg",
+      "wave": "assets/icons/hud/hud_wave.svg",
+      "offline": "assets/icons/hud/hud_offline.svg"
+    }
+  },
+  "openHudSchema": {
+    "description": "Open, data-driven slot contract for Gesture HUD. Supports arbitrary keys, key combos, or future macro profiles without hardcoded action labels.",
+    "slotExample": {
+      "direction": "up | down | left | right | (extensible: up_left, etc.)",
+      "keys": ["Ctrl", "C"],
+      "hotkey": "ctrl+c",
+      "enabled": true,
+      "accent": "gesture | miOrange | primary | null",
+      "hint": null
+    },
+    "keyDisplayMap": {
+      "ctrl": "Ctrl",
+      "alt": "Alt",
+      "shift": "Shift",
+      "win": "Win",
+      "space": "Space",
+      "backspace": "⌫ Backspace",
+      "enter": "↵ Enter",
+      "tab": "Tab",
+      "esc": "Esc",
+      "delete": "Del",
+      "up": "↑",
+      "down": "↓",
+      "left": "←",
+      "right": "→"
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "app": {
+    "version": "1.0.0",
+    "onboarding_completed": false,
+    "autostart": false
+  },
+  "device": {
+    "mac": "fc:14:99:e5:40:3c",
+    "vid": "2717",
+    "pid": "501d",
+    "auto_reconnect_sec": 3.0
+  },
+  "audio": {
+    "output_device_keyword": "CABLE Input",
+    "sample_rate": 16000,
+    "channels": 1,
+    "gain": 1.5,
+    "highpass_enabled": true,
+    "agc_enabled": true,
+    "release_stream_when_idle": true
+  },
+  "voice": {
+    "mode": "toggle",
+    "trigger_keys": [
+      "voice_click",
+      "voice_long"
+    ],
+    "engine": "wetype",
+    "engine_profiles": {
+      "wetype": {
+        "label": "微信输入法",
+        "hotkey": "lctrl+lwin",
+        "style": "hold"
+      }
+    },
+    "ime_hotkey_style": "hold",
+    "ime_trigger_hotkey": "lctrl+lwin",
+    "ime_stop_hotkey": "lctrl+lwin",
+    "start_delay_ms": 120,
+    "stop_tail_ms": 250,
+    "max_duration_sec": 60,
+    "auto_stop_silence_sec": 0.0
+  },
+  "translate_click": {
+    "enabled": true,
+    "label": "回车",
+    "hotkey": "enter"
+  },
+  "gesture": {
+    "enabled": true,
+    "trigger_keys": [
+      "trans_long"
+    ],
+    "deadzone_px": 50,
+    "confirm_dwell_ms": 420,
+    "timeout_sec": 4.0,
+    "cancel_on_click": true,
+    "actions": {
+      "left": {
+        "label": "复制",
+        "hotkey": "ctrl+c"
+      },
+      "right": {
+        "label": "粘贴",
+        "hotkey": "ctrl+v"
+      },
+      "up": {
+        "label": "撤销",
+        "hotkey": "ctrl+z"
+      },
+      "down": {
+        "label": "换行",
+        "hotkey": "shift+enter"
+      }
+    }
+  },
+  "ui": {
+    "theme": "system",
+    "show_gesture_hud": true,
+    "beep_feedback": true
+  }
+}

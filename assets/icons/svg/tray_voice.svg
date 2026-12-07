@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="tv-bg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8533"/>
+      <stop offset="45%" stop-color="#FF6900"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#tv-bg)"/>
+  <rect x="5.5" y="5.5" width="53" height="53" rx="14.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+  <rect x="14" y="23" width="8.5" height="18" rx="4.25" fill="#FFFFFF"/>
+  <rect x="27.75" y="13" width="8.5" height="38" rx="4.25" fill="#FFFFFF"/>
+  <rect x="41.5" y="23" width="8.5" height="18" rx="4.25" fill="#FFFFFF"/>
+</svg>

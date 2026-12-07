@@ -1,30 +1,29 @@
-# 运行时/依赖产物
+# Python 字节码与虚拟环境
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .venv/
+venv/
+env/
+*.egg-info/
 
-# 32 位 embeddable Python 运行时（17.5MB，从 python.org 获取，不入库）
-tools/py32/
-tools/py32.zip
-tools/py32_decoded.wav
-
-# 第三方参考项目（8.6MB，非本项目代码，见 README 注意点 1）
-tools/sayall-src/
-
-# 会话/临时输出
-*.log
-*.bin.bak
-
-# 打包产物（体积大，发布走 GitHub Release 附件）；安装包脚本需入库
-build/*
+# 打包与构建产物
 dist/
-!build/installer.iss
+build/
+*.spec.bak
 
-# 本地运行状态：配置与手势校准数据（随机器而变，不入库）
+# 本地运行配置与日志（含个人蓝牙 MAC 与偏好）
 config.json
-gesture_calib.json
-tools/gesture_data.jsonl
+*.log
+logs/
 
-# 编辑器/工具临时目录
-.trae-html-share-packages/
-.uploads/
+# 临时探测、设计草稿与流程归档目录
+_workflow/
+.pytest_cache/
+.mypy_cache/
+
+# 操作系统与编辑器缓存
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

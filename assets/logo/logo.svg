@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg-blue" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="52%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+    <linearGradient id="mouse-body" x1="256" y1="92" x2="256" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E4ECFF"/>
+    </linearGradient>
+    <linearGradient id="mi-orange" x1="256" y1="140" x2="256" y2="246" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8533"/>
+      <stop offset="55%" stop-color="#FF6900"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Win11 Fluent Squircle Container -->
+  <rect x="24" y="24" width="464" height="464" rx="116" fill="url(#bg-blue)"/>
+  <rect x="30" y="30" width="452" height="452" rx="110" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="5.5"/>
+
+  <!-- Wireless Acoustic Waves -->
+  <path d="M127.09 177.46 A146 146 0 0 0 127.09 314.54" fill="none" stroke="#FFFFFF" stroke-opacity="0.42" stroke-width="14" stroke-linecap="round"/>
+  <path d="M103.46 143.11 A184 184 0 0 0 103.46 348.89" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="14" stroke-linecap="round"/>
+  <path d="M384.91 177.46 A146 146 0 0 1 384.91 314.54" fill="none" stroke="#FFFFFF" stroke-opacity="0.42" stroke-width="14" stroke-linecap="round"/>
+  <path d="M408.54 143.11 A184 184 0 0 1 408.54 348.89" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Soft Depth Shadow + Sculpted Mouse Capsule -->
+  <rect x="158" y="102" width="196" height="328" rx="98" fill="#0F172A" fill-opacity="0.18"/>
+  <rect x="158" y="92" width="196" height="328" rx="98" fill="url(#mouse-body)"/>
+
+  <!-- Hero Mi Orange Voice Key + Crisp White Soundwave Bars -->
+  <rect x="218" y="142" width="76" height="114" rx="38" fill="#FF6900" fill-opacity="0.16"/>
+  <rect x="222" y="140" width="68" height="106" rx="34" fill="url(#mi-orange)"/>
+  <rect x="224" y="142" width="64" height="102" rx="32" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2.5"/>
+  <rect x="236" y="181" width="8.5" height="24" rx="4.25" fill="#FFFFFF"/>
+  <rect x="251.75" y="169" width="8.5" height="48" rx="4.25" fill="#FFFFFF"/>
+  <rect x="267.5" y="181" width="8.5" height="24" rx="4.25" fill="#FFFFFF"/>
+</svg>
