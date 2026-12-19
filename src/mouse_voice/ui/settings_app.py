@@ -949,84 +949,88 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
 
   /* =========================================================
-     XIAOMI HYPEROS DESIGN TOKENS (LIGHT + DARK)
+     XIAOMI HYPEROS / MIUIX DESIGN TOKENS (LIGHT + OLED DARK)
      ========================================================= */
   :root,
   html[data-theme="light"] {
-    --bg-canvas: #F6F7F9;
+    --bg-canvas: #F7F7F7;
     --surface: #FFFFFF;
-    --surface-subtle: #F3F4F7;
-    --surface-hover: #ECEEF2;
-    --ink-1: #191C20;
-    --ink-2: #5F6773;
-    --ink-3: #8F96A3;
-    --accent: #0D84FF;
-    --accent-hover: #0B75E6;
-    --accent-soft: rgba(13, 132, 255, 0.09);
-    --accent-ring: rgba(13, 132, 255, 0.34);
-    --red-hw: #DF3B47;
-    --red-line: #DF5E68;
-    --red-soft: rgba(223, 59, 71, 0.10);
+    --surface-subtle: #F0F0F0;
+    --surface-hover: #E8E8E8;
+    --ink-1: #000000;
+    --ink-2: rgba(0, 0, 0, 0.80);
+    --ink-3: rgba(0, 0, 0, 0.60);
+    --accent: #3482FF;
+    --accent-hover: #2573F0;
+    --accent-soft: #EAF2FF;
+    --accent-on-soft: #3482FF;
+    --accent-ring: rgba(52, 130, 255, 0.36);
+    --red-hw: #E94634;
+    --red-line: rgba(233, 70, 52, 0.78);
+    --red-soft: #FDF6F4;
     --green-ok: #16B364;
-    --green-soft: rgba(22, 179, 100, 0.10);
+    --green-soft: #E8F8EF;
     --warn-amber: #F59E0B;
     --warn-soft: rgba(245, 158, 11, 0.12);
-    --hairline: rgba(25, 28, 32, 0.06);
-    --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.028);
-    --shadow-pill: 0 2px 8px rgba(15, 23, 42, 0.045);
-    --switch-off: #D8DDE6;
-    --track-bg: #E9ECF2;
-    --seg-bg: #F1F3F6;
+    --hairline: #E8E8E8;
+    --shadow-card: none;
+    --shadow-pill: none;
+    --switch-off: #E0E0E0;
+    --track-bg: rgba(0, 0, 0, 0.06);
+    --seg-bg: #EBEBEB;
     --seg-active: #FFFFFF;
-    --brand-mark-bg: #191C20;
-    --dashed-border: #CFD5E0;
-    --center-dot: #D0D5DE;
-    --sep-color: #CBD1DC;
-    --line-left-stroke: #98A2B3;
-    --line-left-dot-fill: #191C20;
+    --brand-mark-bg: #141416;
+    --dashed-border: #D9D9D9;
+    --center-dot: #D9D9D9;
+    --sep-color: rgba(0, 0, 0, 0.22);
+    --line-left-stroke: rgba(0, 0, 0, 0.28);
+    --line-left-dot-fill: #000000;
     --line-dot-ring: #FFFFFF;
-    --toast-bg: #191C20;
+    --toast-bg: #141416;
     --toast-ink: #FFFFFF;
-    --r-card: 20px;
+    --folme-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --folme-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+    --r-card: 18px;
     --r-inner: 14px;
     --r-chip: 10px;
   }
 
   html[data-theme="dark"] {
-    --bg-canvas: #111215;
-    --surface: #1C1E23;
-    --surface-subtle: #252830;
-    --surface-hover: #2C303A;
-    --ink-1: #F2F4F8;
-    --ink-2: #A6AEBC;
-    --ink-3: #7C8492;
-    --accent: #0D84FF;
-    --accent-hover: #2590FF;
-    --accent-soft: rgba(13, 132, 255, 0.16);
-    --accent-ring: rgba(13, 132, 255, 0.42);
-    --red-hw: #EF4D59;
-    --red-line: #EF6470;
-    --red-soft: rgba(239, 77, 89, 0.15);
-    --green-ok: #22C574;
-    --green-soft: rgba(34, 197, 116, 0.14);
+    --bg-canvas: #000000;
+    --surface: #242424;
+    --surface-subtle: #292929;
+    --surface-hover: #333333;
+    --ink-1: #F2F2F2;
+    --ink-2: rgba(255, 255, 255, 0.80);
+    --ink-3: rgba(255, 255, 255, 0.50);
+    --accent: #277AF7;
+    --accent-hover: #3D8BFF;
+    --accent-soft: #2B3B54;
+    --accent-on-soft: #4788FF;
+    --accent-ring: rgba(71, 136, 255, 0.44);
+    --red-hw: #F12522;
+    --red-line: rgba(241, 68, 52, 0.85);
+    --red-soft: #2E0603;
+    --green-ok: #22C55E;
+    --green-soft: #112A1C;
     --warn-amber: #FBBF24;
     --warn-soft: rgba(251, 191, 36, 0.14);
-    --hairline: rgba(255, 255, 255, 0.055);
-    --shadow-card: 0 2px 14px rgba(0, 0, 0, 0.24);
-    --shadow-pill: 0 2px 10px rgba(0, 0, 0, 0.30);
-    --switch-off: #343844;
-    --track-bg: #2D313B;
-    --seg-bg: #131519;
-    --seg-active: #2A2D35;
-    --brand-mark-bg: #252830;
-    --dashed-border: #3B404E;
-    --center-dot: #464C5B;
-    --sep-color: #464C5B;
-    --line-left-stroke: #768092;
-    --line-left-dot-fill: #E5E9F0;
-    --line-dot-ring: #1C1E23;
-    --toast-bg: #F2F4F8;
-    --toast-ink: #111215;
+    --hairline: #333333;
+    --shadow-card: none;
+    --shadow-pill: none;
+    --switch-off: #3D3D3D;
+    --track-bg: rgba(255, 255, 255, 0.15);
+    --seg-bg: #181818;
+    --seg-active: #363636;
+    --brand-mark-bg: #242424;
+    --dashed-border: #404040;
+    --center-dot: #4A4A4A;
+    --sep-color: rgba(255, 255, 255, 0.25);
+    --line-left-stroke: rgba(255, 255, 255, 0.30);
+    --line-left-dot-fill: #F2F2F2;
+    --line-dot-ring: #242424;
+    --toast-bg: #F2F2F2;
+    --toast-ink: #000000;
   }
 
   * {
@@ -1078,26 +1082,28 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
 
   .sidebar {
-    width: 212px;
-    flex: 0 0 212px;
+    width: 218px;
+    flex: 0 0 218px;
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding: 24px 14px 20px 18px;
+    padding: 24px 14px 18px 14px;
     background: var(--bg-canvas);
+    border-right: 1px solid var(--hairline);
   }
 
   .brand {
     display: flex;
     align-items: center;
     gap: 11px;
-    padding: 4px 10px 28px;
+    padding: 4px 10px 24px;
   }
 
   .brand-mark {
     width: 34px;
     height: 34px;
     border-radius: 10px;
+    corner-shape: squircle;
     background: var(--brand-mark-bg);
     display: flex;
     align-items: center;
@@ -1115,22 +1121,23 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   .nav {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 4px;
   }
 
   .nav-item {
     display: flex;
     align-items: center;
-    gap: 13px;
+    gap: 12px;
     width: 100%;
-    height: 50px;
-    padding: 0 16px;
-    border-radius: 15px;
-    font-size: 16px;
+    height: 48px;
+    padding: 0 14px;
+    border-radius: 14px;
+    corner-shape: squircle;
+    font-size: 15px;
     font-weight: 500;
     color: var(--ink-2);
     text-align: left;
-    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    transition: background 240ms var(--folme-ease), color 240ms var(--folme-ease), transform 180ms var(--folme-ease);
   }
 
   .nav-item:hover:not(.active) {
@@ -1138,41 +1145,51 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     color: var(--ink-1);
   }
 
+  .nav-item:active {
+    transform: scale(0.975);
+  }
+
   .nav-item svg {
-    width: 21px;
-    height: 21px;
+    width: 20px;
+    height: 20px;
     stroke: currentColor;
-    stroke-width: 1.85;
+    stroke-width: 1.9;
     fill: none;
     flex-shrink: 0;
   }
 
   .nav-item.active {
-    background: var(--surface);
-    color: var(--ink-1);
+    background: var(--accent-soft);
+    color: var(--accent-on-soft);
     font-weight: 600;
-    box-shadow: var(--shadow-pill);
+    box-shadow: none;
   }
 
   .nav-item.active svg {
-    stroke: var(--accent);
+    stroke: var(--accent-on-soft);
   }
 
   .sidebar-footer {
     margin-top: auto;
-    padding: 10px 12px 2px;
+    padding: 12px 14px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12px;
+    gap: 9px;
+    font-size: 12.5px;
     color: var(--ink-3);
-    border-radius: 10px;
+    background: var(--surface);
+    border-radius: 16px;
+    corner-shape: squircle;
     cursor: pointer;
-    transition: background 0.14s ease;
+    transition: background 200ms var(--folme-ease), transform 180ms var(--folme-ease);
   }
 
   .sidebar-footer:hover {
     background: var(--surface-subtle);
+  }
+
+  .sidebar-footer:active {
+    transform: scale(0.975);
   }
 
   .status-dot {
@@ -1203,7 +1220,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     flex: 1;
     min-width: 0;
     height: 100%;
-    padding: 24px 28px 24px 10px;
+    padding: 24px 32px 24px 28px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1214,7 +1231,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     flex: 1;
     min-height: 0;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
     overflow: hidden;
   }
 
@@ -1223,30 +1240,32 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
 
   .page-title {
-    font-size: 22px;
+    font-size: 30px;
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--ink-1);
-    padding: 2px 4px;
+    padding: 0 4px 2px;
+    line-height: 1.2;
     flex-shrink: 0;
   }
 
   .card {
     background: var(--surface);
     border-radius: var(--r-card);
+    corner-shape: squircle;
     box-shadow: var(--shadow-card);
     border: none;
   }
 
-  /* 澎湃蓝标准开关 */
+  /* Miuix 胶囊开关（Folme 物理弹簧） */
   .mi-switch {
-    width: 44px;
-    height: 24px;
+    width: 50px;
+    height: 28px;
     border-radius: 999px;
     background: var(--switch-off);
     position: relative;
     flex-shrink: 0;
-    transition: background 0.18s ease;
+    transition: background 260ms var(--folme-ease);
   }
 
   .mi-switch.on {
@@ -1258,19 +1277,27 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     position: absolute;
     top: 3px;
     left: 3px;
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
     background: #FFFFFF;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-    transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+    transition: transform 340ms var(--folme-spring), width 180ms var(--folme-ease);
   }
 
   .mi-switch.on::after {
-    transform: translateX(20px);
+    transform: translateX(22px);
   }
 
-  /* 澎湃蓝细滑轨（原生 range 交互叠层） */
+  .mi-switch:active::after {
+    width: 26px;
+  }
+
+  .mi-switch.on:active::after {
+    transform: translateX(18px);
+  }
+
+  /* Miuix 标志性粗轨道胶囊滑块（原生 range 交互叠层） */
   .mi-slider-wrap {
     display: flex;
     align-items: center;
@@ -1280,19 +1307,19 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   .mi-slider-box {
     position: relative;
-    width: 190px;
-    height: 24px;
+    width: 196px;
+    height: 26px;
     display: flex;
     align-items: center;
   }
 
   .mi-slider-box.compact {
-    width: 152px;
+    width: 168px;
   }
 
   .mi-slider-track {
     width: 100%;
-    height: 5px;
+    height: 26px;
     border-radius: 999px;
     background: var(--track-bg);
     position: relative;
@@ -1302,20 +1329,26 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   .mi-slider-fill {
     height: 100%;
+    min-width: 20px;
     border-radius: 999px;
     background: var(--accent);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 6px;
+  }
+
+  .mi-slider-fill::after {
+    content: "";
+    width: 4px;
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
   }
 
   .mi-slider-thumb {
-    position: absolute;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(13, 132, 255, 0.12);
-    pointer-events: none;
+    display: none;
   }
 
   .mi-slider-native {
@@ -1370,17 +1403,22 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     gap: 6px;
     height: 36px;
     padding: 0 16px;
-    border-radius: 10px;
+    border-radius: 12px;
+    corner-shape: squircle;
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-on-soft);
     font-size: 13.5px;
     font-weight: 600;
     white-space: nowrap;
-    transition: background 0.14s ease, color 0.14s ease;
+    transition: background 200ms var(--folme-ease), color 200ms var(--folme-ease), transform 180ms var(--folme-ease);
   }
 
   .btn-soft-blue:hover {
-    background: rgba(13, 132, 255, 0.15);
+    filter: brightness(0.96);
+  }
+
+  .btn-soft-blue:active {
+    transform: scale(0.97);
   }
 
   .btn-soft-blue.recording {
@@ -1533,7 +1571,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   .callout-right {
     align-items: flex-start;
-    padding-left: 14px;
+    padding-left: 28px;
   }
 
   .callout-kicker {
@@ -1715,12 +1753,12 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
 
   .pad-btn.active {
-    background: var(--surface);
-    box-shadow: 0 0 0 1.8px var(--accent), 0 6px 16px rgba(13, 132, 255, 0.12);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 1.6px var(--accent);
   }
 
   .pad-btn.active .p-label {
-    color: var(--accent);
+    color: var(--accent-on-soft);
   }
 
   .pad-btn.active .p-key {
@@ -1863,12 +1901,12 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
 
   .preset-tile.active .t-name {
-    color: var(--accent);
+    color: var(--accent-on-soft);
     font-weight: 600;
   }
 
   .preset-tile.active .t-key {
-    color: rgba(13, 132, 255, 0.80);
+    color: var(--ink-2);
   }
 
   .preset-tile.custom {
@@ -2739,17 +2777,17 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       <section id="page-keys" class="page-panel active">
         <h1 class="page-title">按键</h1>
 
-        <section class="card hero-stage">
-          <svg class="hero-lines" viewBox="0 0 850 268" preserveAspectRatio="none">
-            <line x1="296" y1="126" x2="380" y2="126" stroke="var(--line-left-stroke)" stroke-width="2.0" stroke-linecap="round" />
-            <circle cx="296" cy="126" r="3.2" fill="var(--line-dot-ring)" stroke="var(--line-left-stroke)" stroke-width="1.8" />
-            <circle cx="380" cy="126" r="4.6" fill="var(--line-left-dot-fill)" stroke="var(--line-dot-ring)" stroke-width="2.0" />
-            <line x1="451" y1="121" x2="548" y2="121" stroke="var(--red-line)" stroke-width="2.0" stroke-linecap="round" />
-            <circle cx="451" cy="121" r="4.6" fill="var(--red-hw)" stroke="var(--line-dot-ring)" stroke-width="2.0" />
-            <circle cx="548" cy="121" r="3.2" fill="var(--line-dot-ring)" stroke="var(--red-line)" stroke-width="1.8" />
+        <section class="card hero-stage" id="heroStage">
+          <svg class="hero-lines" id="heroLeaderSvg">
+            <line id="leadLeftLine" stroke="var(--line-left-stroke)" stroke-width="2.0" stroke-linecap="round" />
+            <circle id="leadLeftOuter" r="3.6" fill="var(--line-dot-ring)" stroke="var(--line-left-stroke)" stroke-width="2.0" />
+            <circle id="leadLeftPin" r="4.5" fill="var(--line-dot-ring)" stroke="var(--line-left-dot-fill)" stroke-width="2.0" />
+            <line id="leadRightLine" stroke="var(--red-line)" stroke-width="2.0" stroke-linecap="round" />
+            <circle id="leadRightPin" r="4.5" fill="var(--line-dot-ring)" stroke="var(--red-hw)" stroke-width="2.0" />
+            <circle id="leadRightOuter" r="3.6" fill="var(--line-dot-ring)" stroke="var(--red-line)" stroke-width="2.0" />
           </svg>
 
-          <div class="callout">
+          <div class="callout" id="heroCalloutLeft">
             <div class="callout-kicker">侧边翻译键 · 短按</div>
             <div class="callout-headline-row">
               <span id="tcLabel" class="callout-headline">回车</span>
@@ -2760,10 +2798,10 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
 
           <div class="hero-mouse-wrap">
-            <img src="__MOUSE_IMG_URI__" alt="小米小爱鼠标" />
+            <img id="heroMouseImg" src="__MOUSE_IMG_URI__" alt="小米小爱鼠标" />
           </div>
 
-          <div class="callout callout-right">
+          <div class="callout callout-right" id="heroCalloutRight">
             <div class="callout-kicker">顶部红色语音键 · 单击启停</div>
             <div class="callout-headline-row">
               <span class="callout-headline">微信语音输入</span>
@@ -3495,6 +3533,65 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
   }
 
+  function updateHeroLeaderLines() {
+    const hero = document.getElementById("heroStage");
+    const img = document.getElementById("heroMouseImg");
+    const svg = document.getElementById("heroLeaderSvg");
+    if (!hero || !img || !svg) return;
+    const hr = hero.getBoundingClientRect();
+    const ir = img.getBoundingClientRect();
+    if (hr.width === 0 || ir.width === 0) return;
+
+    svg.setAttribute("viewBox", `0 0 ${hr.width} ${hr.height}`);
+
+    // 精确对齐 mi_mouse_angled.png (480x878) 上的侧边翻译键与顶部红色语音键中心
+    const sideX = (ir.left - hr.left) + ir.width * 0.1600;
+    const sideY = (ir.top - hr.top) + ir.height * 0.4553;
+    const redX = (ir.left - hr.left) + ir.width * 0.6884;
+    const redY = (ir.top - hr.top) + ir.height * 0.4420;
+
+    const leftCol = document.getElementById("heroCalloutLeft");
+    const rightCol = document.getElementById("heroCalloutRight");
+    const leftOuterX = leftCol
+      ? Math.max(leftCol.getBoundingClientRect().right - hr.left + 8, sideX - 88)
+      : sideX - 82;
+    const rightOuterX = rightCol
+      ? Math.min(rightCol.getBoundingClientRect().left - hr.left + 12, redX + 104)
+      : redX + 94;
+
+    const setLine = (id, x1, y1, x2, y2) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.setAttribute("x1", x1.toFixed(1));
+      el.setAttribute("y1", y1.toFixed(1));
+      el.setAttribute("x2", x2.toFixed(1));
+      el.setAttribute("y2", y2.toFixed(1));
+    };
+    const setDot = (id, cx, cy) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.setAttribute("cx", cx.toFixed(1));
+      el.setAttribute("cy", cy.toFixed(1));
+    };
+
+    setLine("leadLeftLine", leftOuterX, sideY, sideX, sideY);
+    setDot("leadLeftOuter", leftOuterX, sideY);
+    setDot("leadLeftPin", sideX, sideY);
+
+    setLine("leadRightLine", redX, redY, rightOuterX, redY);
+    setDot("leadRightPin", redX, redY);
+    setDot("leadRightOuter", rightOuterX, redY);
+  }
+
+  (function bindHeroLeaderLines() {
+    const img = document.getElementById("heroMouseImg");
+    if (img) {
+      if (img.complete) requestAnimationFrame(updateHeroLeaderLines);
+      img.addEventListener("load", () => requestAnimationFrame(updateHeroLeaderLines));
+    }
+    window.addEventListener("resize", () => requestAnimationFrame(updateHeroLeaderLines));
+  })();
+
   function switchPage(page) {
     cancelRecording();
     state.page = page;
@@ -3504,6 +3601,9 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     document.querySelectorAll(".page-panel").forEach((el) => {
       el.classList.toggle("active", el.id === `page-${page}`);
     });
+    if (page === "keys") {
+      requestAnimationFrame(updateHeroLeaderLines);
+    }
     if (page === "conn") {
       refreshCableProbe();
     }

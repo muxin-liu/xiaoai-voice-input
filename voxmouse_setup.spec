@@ -7,7 +7,7 @@ from PyInstaller.utils.hooks import collect_all
 ROOT = Path(SPECPATH).resolve()
 
 datas = [
-    (str(ROOT / "dist" / "声鼠_VoxMouse_v1.0.0_win64.zip"), "payload"),
+    (str(ROOT / "dist" / "声鼠_VoxMouse_v1.1.0_win64.zip"), "payload"),
     (str(ROOT / "assets" / "icons" / "app.ico"), "assets/icons"),
 ]
 binaries = []
@@ -43,7 +43,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="声鼠_VoxMouse_v1.0.0_安装版Setup",
+    name="声鼠_VoxMouse_v1.1.0_安装版Setup",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

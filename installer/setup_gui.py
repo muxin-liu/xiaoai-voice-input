@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "声鼠 VoxMouse"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 APP_ID = "VoxMouse"
 EXE_NAME = "声鼠_VoxMouse.exe"
 UNINSTALL_REG_PATH = rf"Software\Microsoft\Windows\CurrentVersion\Uninstall\{APP_ID}"
@@ -198,9 +198,9 @@ class SetupBridge:
                 _stop_running_voxmouse()
                 time.sleep(0.3)
 
-                payload_zip = _resource_path("payload/声鼠_VoxMouse_v1.0.0_win64.zip")
+                payload_zip = _resource_path(f"payload/声鼠_VoxMouse_v{APP_VERSION}_win64.zip")
                 if not payload_zip.is_file():
-                    payload_zip = _resource_path("dist/声鼠_VoxMouse_v1.0.0_win64.zip")
+                    payload_zip = _resource_path(f"dist/声鼠_VoxMouse_v{APP_VERSION}_win64.zip")
                 if not payload_zip.is_file():
                     raise FileNotFoundError(f"安装包内缺少程序压缩包: {payload_zip}")
 
@@ -312,16 +312,16 @@ SETUP_HTML = f"""<!DOCTYPE html>
 <title>安装 {APP_NAME}</title>
 <style>
   :root {{
-    --bg: #F6F7F9;
+    --bg: #F7F7F7;
     --surface: #FFFFFF;
-    --subtle: #F2F4F7;
-    --ink-1: #191C20;
-    --ink-2: #5F6773;
-    --ink-3: #8F96A3;
-    --accent: #0D84FF;
-    --accent-hover: #0073EB;
+    --subtle: #F0F0F0;
+    --ink-1: #000000;
+    --ink-2: rgba(0, 0, 0, 0.80);
+    --ink-3: rgba(0, 0, 0, 0.60);
+    --accent: #3482FF;
+    --accent-hover: #2573F0;
     --ok: #16B364;
-    --err: #DF3B47;
+    --err: #E94634;
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   html, body {{
@@ -343,8 +343,8 @@ SETUP_HTML = f"""<!DOCTYPE html>
   .head p {{ font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }}
 
   .card {{
-    background: var(--surface); border-radius: 18px;
-    padding: 20px 22px; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.03);
+    background: var(--surface); border-radius: 18px; corner-shape: squircle;
+    padding: 20px 22px; box-shadow: none;
     display: flex; flex-direction: column; gap: 16px; flex: 1;
   }}
   .field-label {{ font-size: 12.5px; color: var(--ink-3); margin-bottom: 6px; }}
@@ -369,7 +369,7 @@ SETUP_HTML = f"""<!DOCTYPE html>
 
   .prog-wrap {{ display: none; flex-direction: column; gap: 10px; margin: auto 0; }}
   .prog-track {{
-    width: 100%; height: 6px; border-radius: 99px; background: var(--subtle); overflow: hidden;
+    width: 100%; height: 10px; border-radius: 99px; background: rgba(0, 0, 0, 0.06); overflow: hidden;
   }}
   .prog-fill {{
     width: 0%; height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.2s ease;

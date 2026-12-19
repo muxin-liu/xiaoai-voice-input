@@ -16,7 +16,7 @@
 - **侧边翻译键双模式改造**：
   - **短按**：默认发送 `回车 (Enter)`，语音说完顺手提交发送（可在界面自定义）。
   - **长按**：呼出 **45% 半透明极简磨砂四向悬浮 HUD**，支持 **420 ms 悬停自动确认**、任意换向重新瞄准与拉回中心取消。默认四向动作：**左 = 复制 (`Ctrl+C`)、右 = 粘贴 (`Ctrl+V`)、上 = 撤销 (`Ctrl+Z`)、下 = 换行 (`Shift+Enter`)**。
-- **Xiaomi HyperOS 澎湃设计语言**：内置正版 `MiSans` 字体，支持浅色 / 深色双主题切换，附带 6 步新手向导、配置导入导出、开机自启与一键脱敏诊断信息复制。
+- **Xiaomi HyperOS / Miuix 设计语言**：严格遵循官方 Miuix 视觉与色彩规范（浅色 `#F7F7F7` / OLED 纯黑深色 `#000000` + `#3482FF` 澎湃蓝 + 粗轨道胶囊滑块 + Folme 物理弹簧动效），内置正版 `MiSans` 字体，附带 6 步新手向导、配置导入导出、开机自启与一键脱敏诊断信息复制。
 
 | 连接与音频链路 | 深色主题设置页 | 45% 磨砂四向手势 HUD |
 | :---: | :---: | :---: |
@@ -28,9 +28,9 @@
 
 前往右侧 **[Releases](https://github.com/muxin-liu/xiaoai-voice-input/releases)** 页面下载最新版本，提供两种形态：
 
-1. **图形化安装版（推荐）**：`声鼠_VoxMouse_v1.0.0_安装版Setup.exe`
+1. **图形化安装版（推荐）**：`声鼠_VoxMouse_v1.1.0_安装版Setup.exe`
    - 内置澎湃风格安装向导，支持自定义安装目录、桌面与开始菜单快捷方式，并注册 Windows「应用与功能」标准卸载。
-2. **免安装单文件版**：`声鼠_VoxMouse_v1.0.0_免安装版.exe`
+2. **免安装单文件版**：`声鼠_VoxMouse_v1.1.0_免安装版.exe`
    - 单个 EXE 双击即用，不写注册表，适合 U 盘随身携带或快速试用。
 
 ### 前置准备（约 2 分钟）
@@ -69,7 +69,7 @@ py -3.13 -m unittest discover -s tests -p "test_*.py"
 ```powershell
 # 1. 构建绿色目录版 + 打包载荷 zip
 py -3.13 -m PyInstaller --noconfirm --clean voxmouse.spec
-Compress-Archive -Path dist/声鼠_VoxMouse/* -DestinationPath dist/声鼠_VoxMouse_v1.0.0_win64.zip -Force
+Compress-Archive -Path dist/声鼠_VoxMouse/* -DestinationPath dist/声鼠_VoxMouse_v1.1.0_win64.zip -Force
 
 # 2. 构建免安装单文件版 EXE
 py -3.13 -m PyInstaller --noconfirm --clean voxmouse_portable.spec

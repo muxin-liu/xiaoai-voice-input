@@ -57,7 +57,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="声鼠_VoxMouse_v1.0.0_免安装版",
+    name="声鼠_VoxMouse_v1.1.0_免安装版",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
